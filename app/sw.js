@@ -1,4 +1,4 @@
-const APP_CACHE = "fish-id-shell-v9";
+const APP_CACHE = "fish-id-shell-v10";
 const PHOTO_CACHE = "fish-id-photos-v1";
 
 const CORE_ASSETS = [
@@ -8,6 +8,7 @@ const CORE_ASSETS = [
   "./app.js",
   "./manifest.json",
   "./data/families.json",
+  "./data/search_index.json",
   "./data/pomacentridae.json",
 ];
 

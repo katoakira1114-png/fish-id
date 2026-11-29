@@ -395,7 +395,7 @@ def build_family(family_arg: str, family_names: dict) -> dict:
 def update_families_manifest() -> None:
     entries = []
     for p in sorted(glob.glob(os.path.join(APP_DATA_DIR, "*.json"))):
-        if os.path.basename(p) == "families.json":
+        if os.path.basename(p) in ("families.json", "search_index.json"):
             continue
         with open(p, encoding="utf-8") as f:
             d = json.load(f)
@@ -412,6 +412,24 @@ def update_families_manifest() -> None:
         )
     # 説明文のある科を先に、残りは種数の多い順（ドロップダウンの並び）
     entries.sort(key=lambda e: (-(e["described"] > 0), -e["species_count"], e["slug"]))
+    # 名前検索用の索引（科・属・種の和名/学名/英名）
+    idx = {"f": [], "g": [], "s": []}
+    for e in entries:
+        with open(os.path.join(ROOT_DIR, "app", e["file"]), encoding="utf-8") as f:
+            d = json.load(f)
+        fi = len(idx["f"])
+        idx["f"].append([e["slug"], e["family"], e["family_ja"]])
+        gpos = {}
+        for g in d.get("genera", []):
+            gpos[g["genus"]] = len(idx["g"])
+            idx["g"].append([fi, g["genus"], g.get("ja_name", "")])
+        for sp in d.get("species", []):
+            gi = gpos.get(sp["genus"])
+            if gi is None:
+                continue
+            idx["s"].append([gi, sp["scientific_name"], sp.get("ja_name", ""), sp.get("en_name", "")])
+    with open(os.path.join(APP_DATA_DIR, "search_index.json"), "w", encoding="utf-8") as f:
+        json.dump(idx, f, ensure_ascii=False, separators=(",", ":"))
     manifest_path = os.path.join(APP_DATA_DIR, "families.json")
     with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump({"families": entries}, f, ensure_ascii=False, indent=2)

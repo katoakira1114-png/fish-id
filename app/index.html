@@ -20,6 +20,10 @@
         <div class="header-meta">
           <label class="sr-only" for="family-select">科を選択</label>
           <select id="family-select" class="family-select" aria-label="科を選択"></select>
+          <div class="name-search">
+            <input id="name-search-input" class="name-search-input" type="search" placeholder="名前で探す（科・属・種）" autocomplete="off" aria-label="科・属・種の名前で検索" />
+            <ul id="name-search-results" class="name-search-results" hidden></ul>
+          </div>
           <span id="offline-status" class="offline-pill" title="オフラインキャッシュ状態">準備中...</span>
         </div>
       </div>

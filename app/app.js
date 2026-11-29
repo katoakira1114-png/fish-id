@@ -31,7 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function cacheElements() {
   const ids = [
-    "family-select", "offline-status",
+    "family-select", "offline-status", "name-search-input", "name-search-results",
     "photo-preview-box", "target-photo-img", "photo-empty-hint",
     "camera-input", "file-input", "ai-candidate-btn", "clear-photo-btn", "ai-notice",
     "input-dorsal-spines", "input-dorsal-soft", "input-anal-soft", "clear-traits-btn",
@@ -57,6 +57,12 @@ function cacheElements() {
 function bindEvents() {
   els["family-select"].addEventListener("change", (e) => {
     loadFamilyDataset(e.target.value);
+  });
+
+  els["name-search-input"].addEventListener("input", (e) => renderSearchResults(e.target.value));
+  els["name-search-input"].addEventListener("focus", (e) => renderSearchResults(e.target.value));
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".name-search")) els["name-search-results"].hidden = true;
   });
 
   els["camera-input"].addEventListener("change", handlePhotoFileChange);
@@ -181,7 +187,12 @@ async function initApp() {
   try {
     const res = await fetch("./data/families.json");
     const manifest = await res.json();
-    state.families = manifest.families || [];
+    const collator = new Intl.Collator("ja");
+    state.families = (manifest.families || []).slice().sort((a, b) => {
+      // 和名のある科を五十音順、和名のない科は後ろに学名順
+      if (!!a.family_ja !== !!b.family_ja) return a.family_ja ? -1 : 1;
+      return collator.compare(toKatakana(a.family_ja || a.family), toKatakana(b.family_ja || b.family));
+    });
     els["family-select"].innerHTML = state.families
       .map((f) => `<option value="${escapeHtml(f.slug)}">${escapeHtml(f.family_ja || f.family)} (${f.species_count}種)</option>`)
       .join("");
@@ -191,6 +202,76 @@ async function initApp() {
   } catch (err) {
     els["tile-grid"].innerHTML = `<div class="empty-state">データの読み込みに失敗しました: ${escapeHtml(String(err))}</div>`;
   }
+}
+
+// ---- 名前検索 ----
+let searchIndex = null;
+
+function toKatakana(str) {
+  return String(str || "").replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+}
+
+function normName(str) {
+  return toKatakana(String(str || "").normalize("NFKC").toLowerCase()).replace(/\s+/g, " ").trim();
+}
+
+async function ensureSearchIndex() {
+  if (searchIndex) return searchIndex;
+  const res = await fetch("./data/search_index.json");
+  const raw = await res.json();
+  searchIndex = {
+    f: raw.f.map(([slug, fam, ja]) => ({ slug, fam, ja, key: normName(`${ja} ${fam}`) })),
+    g: raw.g.map(([fi, genus, ja]) => ({ fi, genus, ja, key: normName(`${ja} ${genus}`) })),
+    s: raw.s.map(([gi, sci, ja, en]) => ({ gi, sci, ja, en, key: normName(`${ja} ${sci} ${en}`) })),
+  };
+  return searchIndex;
+}
+
+async function renderSearchResults(query) {
+  const box = els["name-search-results"];
+  const q = normName(query);
+  if (!q) { box.hidden = true; box.innerHTML = ""; return; }
+  const idx = await ensureSearchIndex();
+  if (normName(els["name-search-input"].value) !== q) return; // 入力が変わった
+  // 和名の完全一致 → 和名の前方一致 → 学名などの前方一致 → 部分一致。同点は科・属・種の順
+  const score = (x) => { const ja = normName(x.ja); return ja === q ? 0 : ja.startsWith(q) ? 1 : x.key.startsWith(q) || x.key.includes(` ${q}`) ? 2 : 3; };
+  const famLabel = (fi) => { const f = idx.f[fi]; return f.ja || f.fam; };
+  const genLabel = (g) => (g.ja ? `${g.ja}（${g.genus}）` : g.genus);
+  const all = [];
+  idx.f.forEach((f) => { if (f.key.includes(q)) all.push({ s: score(f), k: 0, kind: "科", main: f.ja || f.fam, sub: f.ja ? f.fam : "", slug: f.slug }); });
+  idx.g.forEach((g) => { if (g.key.includes(q)) all.push({ s: score(g), k: 1, kind: "属", main: genLabel(g), sub: famLabel(g.fi), slug: idx.f[g.fi].slug, genus: g.genus }); });
+  idx.s.forEach((sp) => {
+    if (!sp.key.includes(q)) return;
+    const g = idx.g[sp.gi];
+    all.push({ s: score(sp), k: 2, kind: "種", main: sp.ja ? `${sp.ja}（${sp.sci}）` : sp.sci, sub: `${famLabel(g.fi)} › ${genLabel(g)}`, slug: idx.f[g.fi].slug, genus: g.genus, sci: sp.sci });
+  });
+  const items = all.sort((a, b) => a.s - b.s || a.k - b.k).slice(0, 40);
+  if (items.length === 0) {
+    box.innerHTML = `<li class="name-search-empty">見つかりません</li>`;
+    box.hidden = false;
+    return;
+  }
+  box.innerHTML = items
+    .map((it, i) => `<li><button type="button" data-i="${i}"><span class="ns-kind">${it.kind}</span><span class="ns-main">${escapeHtml(it.main)}</span><span class="ns-sub">${escapeHtml(it.sub)}</span></button></li>`)
+    .join("");
+  box.querySelectorAll("button").forEach((btn) => {
+    btn.addEventListener("click", () => jumpToSearchItem(items[Number(btn.dataset.i)]));
+  });
+  box.hidden = false;
+}
+
+async function jumpToSearchItem(it) {
+  els["name-search-results"].hidden = true;
+  if (state.currentSlug !== it.slug || !state.dataset) {
+    els["family-select"].value = it.slug;
+    await loadFamilyDataset(it.slug);
+  }
+  if (it.genus) {
+    state.viewMode = "genus_species";
+    state.selectedGenus = it.genus;
+    render();
+  }
+  if (it.sci) openDetailModal(it.sci);
 }
 
 async function loadFamilyDataset(slug) {
