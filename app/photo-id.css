@@ -20,3 +20,10 @@
 .pid-bar { display: block; height: 5px; margin: 6px 8px 3px; border-radius: 3px; background: var(--border); }
 .pid-bar i { display: block; height: 100%; border-radius: 3px; background: var(--teal); }
 .pid-drop { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; border-radius: 0 0 0 10px; background: rgba(15, 23, 42, 0.6); color: #fff; font-size: 1.1rem; cursor: pointer; }
+.pid-net:empty { display: none; }
+.pid-net { margin: 0 0 8px; font-size: 0.82rem; color: var(--teal); }
+.pid-server { margin-top: 6px; font-size: 0.82rem; color: var(--muted); }
+.pid-server summary { min-height: 36px; cursor: pointer; }
+.pid-server label { display: block; margin: 6px 0; }
+.pid-server input { display: block; width: 100%; min-height: 40px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; }
+.status-badge.photo { background: var(--teal-light); color: var(--navy-dark); }

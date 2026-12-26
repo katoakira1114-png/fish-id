@@ -2,7 +2,7 @@
   "family": "Sillaginidae",
   "family_ja": "キス科",
   "family_slug": "sillaginidae",
-  "generated_at": "2026-11-22T15:31:02Z",
+  "generated_at": "2026-12-26T08:58:08Z",
   "species_count": 16,
   "genera_count": 3,
   "genera": [
@@ -21,7 +21,14 @@
         "observed_on": "2026-07-02",
         "place": "India",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": 0.5223,
+        "crop": [
+          0.055,
+          0.024,
+          0.974,
+          0.867
+        ]
       }
     },
     {
@@ -41,7 +48,8 @@
         "observed_on": "1971-07-29",
         "place": "N coast, Pota; pool at mouth of creek with fine sand bottom at low tide",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": -1.0
       }
     },
     {
@@ -54,16 +62,23 @@
         "アオギス"
       ],
       "species_count": 14,
-      "representative_species": "Sillago aeolus",
+      "representative_species": "Sillago asiatica",
       "photo": {
-        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/608834654/large.jpg",
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/610395215/large.jpg",
         "source": "GBIF iNaturalist research-grade observations",
         "license": "CC-BY-NC",
-        "author": "donnymidas",
-        "observed_on": "2026-01-18",
-        "place": "Japan",
+        "author": "sharkdevotee",
+        "observed_on": "2026-01-24",
+        "place": "Singapore",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": 0.6595,
+        "crop": [
+          0.067,
+          0.385,
+          0.937,
+          0.844
+        ]
       }
     }
   ],
@@ -90,7 +105,14 @@
         "observed_on": "2026-07-02",
         "place": "India",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": 0.5223,
+        "crop": [
+          0.055,
+          0.024,
+          0.974,
+          0.867
+        ]
       },
       "photos": [
         {
@@ -101,7 +123,14 @@
           "observed_on": "2026-07-02",
           "place": "India",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.5223,
+          "crop": [
+            0.055,
+            0.024,
+            0.974,
+            0.867
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/408463099/large.jpeg",
@@ -111,7 +140,14 @@
           "observed_on": "2024-07-18",
           "place": "India",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.1512,
+          "crop": [
+            0.291,
+            0.111,
+            0.583,
+            0.829
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/519808545/large.jpg",
@@ -121,7 +157,14 @@
           "observed_on": "2023-05-04",
           "place": "Thailand",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.4406,
+          "crop": [
+            0.006,
+            0.352,
+            0.882,
+            0.765
+          ]
         },
         {
           "url": "https://specify.saiab.ac.za/fileget?coll=Biodiversity+Occurrences&type=O&filename=1941.jpg",
@@ -131,7 +174,8 @@
           "observed_on": "1976-07-18",
           "place": "Sodwana Bay",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": -1.0
         },
         {
           "url": "https://specify.saiab.ac.za/fileget?coll=Biodiversity+Occurrences&type=O&filename=illus_7413.tif",
@@ -141,7 +185,8 @@
           "observed_on": "1950-03",
           "place": "Durban",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": -1.0
         },
         {
           "url": "https://data.nhm.ac.uk/media/d5073754-3cd9-4c09-acb3-d2c7fa2fa865",
@@ -221,7 +266,8 @@
         "observed_on": "1971-07-29",
         "place": "N coast, Pota; pool at mouth of creek with fine sand bottom at low tide",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": -1.0
       },
       "photos": [
         {
@@ -232,7 +278,8 @@
           "observed_on": "1971-07-29",
           "place": "N coast, Pota; pool at mouth of creek with fine sand bottom at low tide",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": -1.0
         },
         {
           "url": "https://mediaphoto.mnhn.fr/media/1745415429742b00Moh6CbrCbogaw",
@@ -242,7 +289,8 @@
           "observed_on": "1828",
           "place": "Indonesia",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": -1.0
         },
         {
           "url": "https://data.nhm.ac.uk/media/8ce4c456-1b8f-4893-832a-9141b264ed47",
@@ -252,7 +300,8 @@
           "observed_on": "",
           "place": "",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": -1.0
         }
       ],
       "traits": {
@@ -315,16 +364,40 @@
       "similar_species": [],
       "similar_species_source": "",
       "photo": {
-        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/608834654/large.jpg",
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/614115867/large.jpg",
         "source": "GBIF iNaturalist research-grade observations",
         "license": "CC-BY-NC",
-        "author": "donnymidas",
-        "observed_on": "2026-01-18",
-        "place": "Japan",
+        "author": "Ching YC",
+        "observed_on": "2026-02-08",
+        "place": "Hong Kong",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": 0.4317,
+        "crop": [
+          0.087,
+          0.627,
+          0.866,
+          0.851
+        ]
       },
       "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/614115867/large.jpg",
+          "source": "GBIF iNaturalist research-grade observations",
+          "license": "CC-BY-NC",
+          "author": "Ching YC",
+          "observed_on": "2026-02-08",
+          "place": "Hong Kong",
+          "life_stage": "不明",
+          "context": "不明",
+          "score": 0.4317,
+          "crop": [
+            0.087,
+            0.627,
+            0.866,
+            0.851
+          ]
+        },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/608834654/large.jpg",
           "source": "GBIF iNaturalist research-grade observations",
@@ -333,7 +406,14 @@
           "observed_on": "2026-01-18",
           "place": "Japan",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.2205,
+          "crop": [
+            0.3,
+            0.428,
+            0.665,
+            0.797
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/346626157/large.jpeg",
@@ -343,7 +423,14 @@
           "observed_on": "2024-01-12",
           "place": "Chinese Taipei",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.3352,
+          "crop": [
+            0.164,
+            0.035,
+            0.901,
+            0.532
+          ]
         },
         {
           "url": "https://ibss-images.calacademy.org/static/ichthyology/originals/0c/6a/0c6a9d19-abce-4210-b5f0-bc6d3f921cc2.jpg",
@@ -353,7 +440,8 @@
           "observed_on": "",
           "place": "Keerun.",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": -1.0
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/523280394/large.jpg",
@@ -363,17 +451,14 @@
           "observed_on": "2024-08-15",
           "place": "China",
           "life_stage": "不明",
-          "context": "不明"
-        },
-        {
-          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/614115867/large.jpg",
-          "source": "GBIF iNaturalist research-grade observations",
-          "license": "CC-BY-NC",
-          "author": "Ching YC",
-          "observed_on": "2026-02-08",
-          "place": "Hong Kong",
-          "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.3812,
+          "crop": [
+            0.268,
+            0.421,
+            0.871,
+            0.621
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/632175086/large.jpg",
@@ -507,26 +592,23 @@
       "similar_species": [],
       "similar_species_source": "",
       "photo": {
-        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/608626400/large.jpg",
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/610395215/large.jpg",
         "source": "GBIF iNaturalist research-grade observations",
         "license": "CC-BY-NC",
         "author": "sharkdevotee",
-        "observed_on": "2026-01-17",
+        "observed_on": "2026-01-24",
         "place": "Singapore",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": 0.6595,
+        "crop": [
+          0.067,
+          0.385,
+          0.937,
+          0.844
+        ]
       },
       "photos": [
-        {
-          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/608626400/large.jpg",
-          "source": "GBIF iNaturalist research-grade observations",
-          "license": "CC-BY-NC",
-          "author": "sharkdevotee",
-          "observed_on": "2026-01-17",
-          "place": "Singapore",
-          "life_stage": "不明",
-          "context": "不明"
-        },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/610395215/large.jpg",
           "source": "GBIF iNaturalist research-grade observations",
@@ -535,7 +617,31 @@
           "observed_on": "2026-01-24",
           "place": "Singapore",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.6595,
+          "crop": [
+            0.067,
+            0.385,
+            0.937,
+            0.844
+          ]
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/608626400/large.jpg",
+          "source": "GBIF iNaturalist research-grade observations",
+          "license": "CC-BY-NC",
+          "author": "sharkdevotee",
+          "observed_on": "2026-01-17",
+          "place": "Singapore",
+          "life_stage": "不明",
+          "context": "不明",
+          "score": 0.4586,
+          "crop": [
+            0.061,
+            0.42,
+            0.839,
+            0.646
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/608626266/large.jpg",
@@ -545,7 +651,14 @@
           "observed_on": "2026-01-17",
           "place": "Singapore",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.4899,
+          "crop": [
+            0.12,
+            0.027,
+            0.822,
+            0.571
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/342695003/large.jpg",
@@ -555,7 +668,14 @@
           "observed_on": "2023-12-13",
           "place": "Thailand",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.6343,
+          "crop": [
+            0.081,
+            0.192,
+            0.924,
+            0.621
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/519808372/large.jpg",
@@ -565,7 +685,14 @@
           "observed_on": "2023-12-14",
           "place": "Thailand",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.425,
+          "crop": [
+            0.067,
+            0.402,
+            0.907,
+            0.583
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/35644735/large.jpg",
@@ -645,7 +772,8 @@
         "observed_on": "",
         "place": "$$$$",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": -1.0
       },
       "photos": [
         {
@@ -656,7 +784,8 @@
           "observed_on": "",
           "place": "$$$$",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": -1.0
         }
       ],
       "traits": {
@@ -726,7 +855,14 @@
         "observed_on": "2025-07-19",
         "place": "Singapore",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": 0.6258,
+        "crop": [
+          0.055,
+          0.361,
+          0.925,
+          0.768
+        ]
       },
       "photos": [
         {
@@ -737,7 +873,14 @@
           "observed_on": "2025-07-19",
           "place": "Singapore",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.6258,
+          "crop": [
+            0.055,
+            0.361,
+            0.925,
+            0.768
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/313074334/large.jpg",
@@ -747,7 +890,14 @@
           "observed_on": "2023-05-04",
           "place": "Thailand",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.1054,
+          "crop": [
+            0.449,
+            0.183,
+            0.554,
+            0.628
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/519812641/large.jpg",
@@ -757,7 +907,14 @@
           "observed_on": "2023-12-14",
           "place": "Thailand",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.4674,
+          "crop": [
+            0.049,
+            0.128,
+            0.872,
+            0.628
+          ]
         }
       ],
       "traits": {
@@ -827,7 +984,14 @@
         "observed_on": "2026-05-13",
         "place": "Japan",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": 0.6092,
+        "crop": [
+          0.008,
+          0.026,
+          0.85,
+          0.961
+        ]
       },
       "photos": [
         {
@@ -838,7 +1002,14 @@
           "observed_on": "2026-05-13",
           "place": "Japan",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.6092,
+          "crop": [
+            0.008,
+            0.026,
+            0.85,
+            0.961
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/673921775/large.jpg",
@@ -848,7 +1019,14 @@
           "observed_on": "2026-05-24",
           "place": "Japan",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.3935,
+          "crop": [
+            0.005,
+            0.23,
+            0.684,
+            0.792
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/685611955/large.jpg",
@@ -858,7 +1036,14 @@
           "observed_on": "2026-06-19",
           "place": "Japan",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.4295,
+          "crop": [
+            0.091,
+            0.323,
+            0.881,
+            0.683
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/699902680/large.jpg",
@@ -868,7 +1053,14 @@
           "observed_on": "2026-06-28",
           "place": "Japan",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.276,
+          "crop": [
+            0.25,
+            0.312,
+            0.975,
+            0.641
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/712588537/large.jpg",
@@ -878,7 +1070,14 @@
           "observed_on": "2026-06-21",
           "place": "Japan",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.4597,
+          "crop": [
+            0.075,
+            0.41,
+            0.947,
+            0.61
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/699241993/large.jpg",
@@ -951,16 +1150,40 @@
       "similar_species": [],
       "similar_species_source": "",
       "photo": {
-        "url": "https://data.nhm.ac.uk/media/89c29fdb-e186-4fbb-ab34-ead1929e9296",
-        "source": "GBIF",
-        "license": "CC-BY",
-        "author": "The Trustees of the Natural History Museum, London",
-        "observed_on": "",
-        "place": "Hong Kong, China",
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/696399378/large.jpg",
+        "source": "GBIF iNaturalist research-grade observations",
+        "license": "CC-BY-NC",
+        "author": "biancasimpson",
+        "observed_on": "2026-07-12",
+        "place": "Australia",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": 0.3528,
+        "crop": [
+          0.073,
+          0.414,
+          0.909,
+          0.532
+        ]
       },
       "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/696399378/large.jpg",
+          "source": "GBIF iNaturalist research-grade observations",
+          "license": "CC-BY-NC",
+          "author": "biancasimpson",
+          "observed_on": "2026-07-12",
+          "place": "Australia",
+          "life_stage": "不明",
+          "context": "不明",
+          "score": 0.3528,
+          "crop": [
+            0.073,
+            0.414,
+            0.909,
+            0.532
+          ]
+        },
         {
           "url": "https://data.nhm.ac.uk/media/89c29fdb-e186-4fbb-ab34-ead1929e9296",
           "source": "GBIF",
@@ -969,7 +1192,8 @@
           "observed_on": "",
           "place": "Hong Kong, China",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": -1.0
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/696397276/large.jpg",
@@ -979,17 +1203,14 @@
           "observed_on": "2026-07-12",
           "place": "Australia",
           "life_stage": "不明",
-          "context": "不明"
-        },
-        {
-          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/696399378/large.jpg",
-          "source": "GBIF iNaturalist research-grade observations",
-          "license": "CC-BY-NC",
-          "author": "biancasimpson",
-          "observed_on": "2026-07-12",
-          "place": "Australia",
-          "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.1436,
+          "crop": [
+            0.373,
+            0.201,
+            0.56,
+            0.854
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/474196752/large.jpeg",
@@ -999,7 +1220,14 @@
           "observed_on": "2025-03-04",
           "place": "Australia",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.1605,
+          "crop": [
+            0.122,
+            0.474,
+            0.822,
+            0.703
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/420174129/large.jpeg",
@@ -1009,7 +1237,14 @@
           "observed_on": "2024-08-17",
           "place": "Australia",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.2186,
+          "crop": [
+            0.1,
+            0.652,
+            0.615,
+            0.999
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/298225700/large.jpeg",
@@ -1272,7 +1507,14 @@
         "observed_on": "2025-06-28",
         "place": "Japan",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": 0.3466,
+        "crop": [
+          0.102,
+          0.447,
+          0.928,
+          0.977
+        ]
       },
       "photos": [
         {
@@ -1283,7 +1525,14 @@
           "observed_on": "2025-06-28",
           "place": "Japan",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.3466,
+          "crop": [
+            0.102,
+            0.447,
+            0.928,
+            0.977
+          ]
         }
       ],
       "traits": {
@@ -1407,26 +1656,23 @@
       "similar_species": [],
       "similar_species_source": "",
       "photo": {
-        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/599749750/large.jpg",
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/258468159/large.jpeg",
         "source": "GBIF iNaturalist research-grade observations",
         "license": "CC-BY-NC",
-        "author": "Shin Chun Huang",
-        "observed_on": "2025-12-14",
+        "author": "tern911",
+        "observed_on": "2023-02-14",
         "place": "Chinese Taipei",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": 0.5628,
+        "crop": [
+          0.175,
+          0.289,
+          0.884,
+          0.808
+        ]
       },
       "photos": [
-        {
-          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/599749750/large.jpg",
-          "source": "GBIF iNaturalist research-grade observations",
-          "license": "CC-BY-NC",
-          "author": "Shin Chun Huang",
-          "observed_on": "2025-12-14",
-          "place": "Chinese Taipei",
-          "life_stage": "不明",
-          "context": "不明"
-        },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/258468159/large.jpeg",
           "source": "GBIF iNaturalist research-grade observations",
@@ -1435,7 +1681,31 @@
           "observed_on": "2023-02-14",
           "place": "Chinese Taipei",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.5628,
+          "crop": [
+            0.175,
+            0.289,
+            0.884,
+            0.808
+          ]
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/599749750/large.jpg",
+          "source": "GBIF iNaturalist research-grade observations",
+          "license": "CC-BY-NC",
+          "author": "Shin Chun Huang",
+          "observed_on": "2025-12-14",
+          "place": "Chinese Taipei",
+          "life_stage": "不明",
+          "context": "不明",
+          "score": 0.2879,
+          "crop": [
+            0.006,
+            0.065,
+            0.739,
+            0.694
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/219478587/large.jpeg",
@@ -1445,7 +1715,14 @@
           "observed_on": "2022-07-31",
           "place": "Chinese Taipei",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.1726,
+          "crop": [
+            0.383,
+            0.077,
+            0.618,
+            0.923
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/150882219/large.jpeg",
@@ -1455,7 +1732,14 @@
           "observed_on": "2021-08-15",
           "place": "Chinese Taipei",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.4409,
+          "crop": [
+            0.089,
+            0.388,
+            0.883,
+            0.594
+          ]
         },
         {
           "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/19527791/large.jpeg",
@@ -1465,7 +1749,14 @@
           "observed_on": "2018-06-11",
           "place": "Chinese Taipei",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.2119,
+          "crop": [
+            0.061,
+            0.287,
+            0.94,
+            0.568
+          ]
         },
         {
           "url": "http://isis.cmima.csic.es/aforo-result/WP-TIF/silsih01sr.tif",
@@ -1545,7 +1836,14 @@
         "observed_on": "2026-04-11",
         "place": "China",
         "life_stage": "不明",
-        "context": "不明"
+        "context": "不明",
+        "score": 0.1937,
+        "crop": [
+          0.313,
+          0.062,
+          0.646,
+          0.946
+        ]
       },
       "photos": [
         {
@@ -1556,7 +1854,14 @@
           "observed_on": "2026-04-11",
           "place": "China",
           "life_stage": "不明",
-          "context": "不明"
+          "context": "不明",
+          "score": 0.1937,
+          "crop": [
+            0.313,
+            0.062,
+            0.646,
+            0.946
+          ]
         }
       ],
       "traits": {

@@ -1,4 +1,4 @@
-const APP_CACHE = "fish-id-shell-v12";
+const APP_CACHE = "fish-id-shell-v18";
 const PHOTO_CACHE = "fish-id-photos-v1";
 // 写真判定のモデルと計算ライブラリ（約40MB）。更新のたびに取り直さないよう別に持つ。モデルを替えたら番号を上げる
 const MODEL_CACHE = "fish-id-model-v1";
@@ -40,10 +40,33 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   const data = event.data || {};
+  if (data.type === "PRECACHE_DATA" && Array.isArray(data.urls)) {
+    event.waitUntil(precacheData(data.urls, event.source));
+  }
   if (data.type === "PRECACHE_PHOTOS" && Array.isArray(data.urls)) {
     event.waitUntil(precachePhotos(data.urls));
   }
 });
+
+// 釣りでよく出る科のデータを順に保存する（未保存の分だけ取得）
+async function precacheData(urls, client) {
+  const cache = await caches.open(APP_CACHE);
+  let cached = 0;
+  for (const u of urls) {
+    const url = new URL(u, self.location.href).href;
+    try {
+      if (!(await cache.match(url))) {
+        const res = await fetch(url);
+        if (res && res.ok) await cache.put(url, res);
+        else continue;
+      }
+      cached += 1;
+    } catch (_) {
+      // 圏外などで取れなかった分は次回起動時にやり直す
+    }
+  }
+  if (client) client.postMessage({ type: "DATA_DONE", cached, total: urls.length });
+}
 
 async function precachePhotos(urls) {
   const cache = await caches.open(PHOTO_CACHE);

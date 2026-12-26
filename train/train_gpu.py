@@ -5,7 +5,7 @@
 --kind phone : ViT-S/16 を同じ写真で追加学習 → スマホ内の判定用
 途中で切れても、同じコマンドで保存先から続きを再開する。評価は学習に入れていない撮影者の写真だけで行う。
 
-使い方: python3 train/train_gpu.py --kind big --photos <写真置き場> --out <保存先> [--per-species 300] [--epochs 4]
+使い方: python3 train/train_gpu.py --kind big --photos <写真置き場> --out <保存先> [--per-species 500] [--epochs 4]
 """
 import argparse
 import csv
@@ -41,7 +41,7 @@ def photo_rows(per_species, limit):
         for r in csv.DictReader(f):
             if r["split"] == "train" and r["id"] not in test_ids:
                 by.setdefault(r["species"], {}).setdefault(r["id"], r)
-    names = sorted(s for s in by if len(by[s]) >= 3)
+    names = sorted(s for s in by if by[s])
     if limit:
         names = sorted(random.Random(0).sample(names, limit))
     train = []
@@ -129,7 +129,7 @@ def main():
     ap.add_argument("--kind", choices=["big", "phone", "try"], required=True)
     ap.add_argument("--photos", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--per-species", type=int, default=300)
+    ap.add_argument("--per-species", type=int, default=500)
     ap.add_argument("--epochs", type=int, default=4)
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--lr", type=float, default=0)

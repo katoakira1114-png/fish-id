@@ -16,6 +16,9 @@ const PhotoId = (() => {
   let shown = PAGE;
   let seq = 0;
   let ui = null;
+  let bySci = null; // 学名 → probs の番号
+  let notify = () => {};
+  const SERVER_KEY = "fish-id-server"; // {url, key}: 大きいモデルの判定サーバー（server/）。未設定なら端末内だけで判定する
 
   const esc = (s) =>
     String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -32,15 +35,21 @@ const PhotoId = (() => {
       <div class="pid-hint"><span>魚を指で囲むと当たりやすくなります</span>
         <button type="button" class="btn btn-text pid-reset hidden">囲みを消す</button></div>
       <p class="pid-status" role="status"></p>
+      <p class="pid-net"></p>
       <div class="pid-genera"></div>
       <div class="pid-list"></div>
       <button type="button" class="btn btn-secondary btn-compact pid-more hidden">次の候補を見る</button>
-      <button type="button" class="btn btn-text pid-undo hidden"></button>`;
+      <button type="button" class="btn btn-text pid-undo hidden"></button>
+      <details class="pid-server"><summary>大きいモデル（ネット側）の設定</summary>
+        <label>サーバーのURL <input type="url" class="pid-url" placeholder="https://…" autocomplete="off" /></label>
+        <label>合言葉 <input type="password" class="pid-key" autocomplete="off" /></label>
+        <button type="button" class="btn btn-secondary btn-compact pid-save">保存</button>
+        <p>設定すると、端末内の結果をすぐ出したあと、魚の部分の写真をそのサーバーへ送って確かめ直します。空にすると送りません。</p></details>`;
     document.querySelector(".main-container").prepend(panel);
     const q = (c) => panel.querySelector(c);
     ui = {
       panel, canvas: q(".pid-canvas"), stage: q(".pid-stage"), box: q(".pid-box"), reset: q(".pid-reset"),
-      status: q(".pid-status"), genera: q(".pid-genera"), list: q(".pid-list"), more: q(".pid-more"), undo: q(".pid-undo"),
+      status: q(".pid-status"), genera: q(".pid-genera"), list: q(".pid-list"), more: q(".pid-more"), undo: q(".pid-undo"), net: q(".pid-net"),
     };
     q(".pid-close").addEventListener("click", () => panel.classList.add("hidden"));
     ui.reset.addEventListener("click", () => {
@@ -51,6 +60,14 @@ const PhotoId = (() => {
     ui.more.addEventListener("click", () => {
       shown += PAGE;
       renderResults();
+    });
+    const saved = server();
+    q(".pid-url").value = saved.url || "";
+    q(".pid-key").value = saved.key || "";
+    q(".pid-save").addEventListener("click", () => {
+      localStorage.setItem(SERVER_KEY, JSON.stringify({ url: q(".pid-url").value.trim().replace(/\/+$/, ""), key: q(".pid-key").value }));
+      q(".pid-server").open = false;
+      if (bitmap) classify();
     });
     ui.undo.addEventListener("click", () => {
       dropped = new Set();
@@ -174,6 +191,75 @@ const PhotoId = (() => {
     probs = data.probs;
     shown = PAGE;
     renderResults();
+    askServer(seq);
+  }
+
+  function server() {
+    try {
+      return JSON.parse(localStorage.getItem(SERVER_KEY)) || {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  // 囲んだ部分だけを長辺 672px に縮めて送る（位置情報などの付帯情報は canvas を通すと消える）
+  async function askServer(mine) {
+    const { url, key } = server();
+    if (!url) return;
+    ui.net.textContent = "大きいモデルで確かめています…";
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 60000); // 休止中のサーバーは起きるのに時間がかかる
+    try {
+      const b = box || { x: 0, y: 0, w: 1, h: 1 };
+      const w = b.w * bitmap.width, h = b.h * bitmap.height, s = Math.min(1, 672 / Math.max(w, h));
+      const c = document.createElement("canvas");
+      c.width = Math.round(w * s);
+      c.height = Math.round(h * s);
+      const g = c.getContext("2d");
+      g.imageSmoothingQuality = "high";
+      g.drawImage(bitmap, b.x * bitmap.width, b.y * bitmap.height, w, h, 0, 0, c.width, c.height);
+      const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9));
+      const res = await fetch(`${url}/identify`, { method: "POST", body: blob, headers: key ? { "X-Key": key } : {}, signal: abort.signal });
+      if (!res.ok) throw new Error(res.status === 401 ? "合言葉が違います" : `応答 ${res.status}`);
+      const { results } = await res.json();
+      if (mine !== seq) return;
+      blend(results);
+      ui.net.textContent = "✓ 大きいモデルの判定を反映しました";
+      renderResults();
+    } catch (e) {
+      if (mine !== seq) return;
+      const why = e.name === "AbortError" ? "時間切れ" : e instanceof TypeError ? "つながりません" : e.message;
+      ui.net.textContent = `大きいモデルは使えませんでした（${why}）。端末内の判定を表示しています。`;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // 大きいモデルを重く見て混ぜる。端末内のモデルが知らない種は候補に足す
+  function blend(results) {
+    index();
+    const mixed = Array.from(probs, (p) => p * 0.25);
+    for (const { p, species } of results) {
+      if (!bySci.has(species[0])) {
+        bySci.set(species[0], meta.species.length);
+        meta.species.push(species);
+      }
+      const i = bySci.get(species[0]);
+      while (mixed.length <= i) mixed.push(0);
+      mixed[i] += p * 0.75;
+    }
+    probs = Float32Array.from(mixed);
+  }
+
+  function index() {
+    if (!bySci) bySci = new Map(meta.species.map((r, i) => [r[0], i]));
+    return bySci;
+  }
+
+  function probOf(sci) {
+    if (!probs) return null;
+    const i = index().get(sci);
+    return i === undefined || i >= probs.length ? null : probs[i];
   }
 
   const setStatus = (t) => {
@@ -224,6 +310,8 @@ const PhotoId = (() => {
     ui.genera.innerHTML = ui.list.innerHTML = "";
     ui.more.classList.add("hidden");
     ui.undo.classList.add("hidden");
+    ui.net.textContent = "";
+    notify();
     try {
       setStatus("判定データを読み込み中…");
       await startWorker();
@@ -270,6 +358,7 @@ const PhotoId = (() => {
         <button type="button" class="pid-drop" data-drop="${i}" aria-label="${esc(ja || sci)}を候補から消す">✕</button></div>`;
     }).join("");
     ui.more.classList.toggle("hidden", order.length <= shown || shown >= 60);
+    notify();
   }
 
   async function setPhoto(file) {
@@ -306,6 +395,7 @@ const PhotoId = (() => {
     seq++;
     bitmap = box = probs = null;
     if (ui) ui.panel.classList.add("hidden");
+    notify();
   }
 
   async function sizeText() {
@@ -315,5 +405,11 @@ const PhotoId = (() => {
   }
 
   window.addEventListener("resize", () => ui && drawBox());
-  return { setPhoto, start, clear, sizeText };
+  return {
+    setPhoto, start, clear, sizeText, probOf,
+    hasResult: () => Boolean(probs),
+    onChange: (fn) => {
+      notify = fn;
+    },
+  };
 })();
