@@ -19,6 +19,7 @@
         </div>
         <div class="header-meta">
           <label class="sr-only" for="family-select">科を選択</label>
+          <button id="families-btn" type="button" class="btn btn-secondary btn-compact hidden">← 科一覧</button>
           <select id="family-select" class="family-select" aria-label="科を選択"></select>
           <div class="name-search">
             <input id="name-search-input" class="name-search-input" type="search" placeholder="名前で探す（科・属・種）" autocomplete="off" aria-label="科・属・種の名前で検索" />
@@ -63,11 +64,11 @@
 
   <main class="main-container">
     <!-- 画面3: 形質入力フィルタ（背鰭棘数・背鰭軟条数・臀鰭軟条数） -->
-    <section class="trait-panel" aria-label="形質による絞り込み">
+    <section id="trait-panel" class="trait-panel collapsed hidden" aria-label="形質による絞り込み">
       <div class="trait-panel-head">
-        <div>
-          <h2 class="section-heading">形質で絞る（範囲比較・空欄は不明として残す）</h2>
-        </div>
+        <button id="trait-toggle-btn" type="button" class="trait-toggle" aria-expanded="false">
+          <span class="section-heading">鰭の条数で絞る</span><span class="trait-toggle-mark" aria-hidden="true">▾</span>
+        </button>
         <button id="clear-traits-btn" type="button" class="btn btn-text">形質クリア</button>
       </div>
 
@@ -112,7 +113,7 @@
     </section>
 
     <!-- 画面2: ステータスバー・ナビゲーション・二段タイル -->
-    <section class="control-bar" aria-label="候補操作バー">
+    <section id="control-bar" class="control-bar hidden" aria-label="候補操作バー">
       <div class="remaining-wrap">
         <strong id="remaining-count" class="remaining-count">残り -- 種</strong>
         <span id="dismissed-count" class="dismissed-info"></span>
@@ -184,7 +185,7 @@
         </div>
 
         <div class="detail-section">
-          <h3>水中で見分ける要点</h3>
+          <h3>見分ける要点</h3>
           <ul id="detail-field-marks" class="detail-marks-list"></ul>
           <p id="detail-marks-source" class="source-note"></p>
         </div>

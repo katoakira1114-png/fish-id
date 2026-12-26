@@ -1069,3 +1069,29 @@ body {
 .ns-main { font-size: 0.9rem; font-weight: 600; }
 .ns-sub { font-size: 0.75rem; opacity: 0.7; }
 .name-search-empty { padding: 8px 12px; font-size: 0.85rem; opacity: 0.7; }
+
+/* 2026-12 使いやすさ改善 */
+.photo-preview-box.empty { display: none; }
+.trait-toggle { display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 6px 0; min-height: 44px; cursor: pointer; color: inherit; font: inherit; text-align: left; }
+.trait-toggle-mark { transition: transform 0.15s; }
+.trait-panel:not(.collapsed) .trait-toggle-mark { transform: rotate(180deg); }
+.trait-panel.collapsed .trait-inputs-grid, .trait-panel.collapsed .trait-status-bar, .trait-panel.collapsed #clear-traits-btn { display: none; }
+.trait-panel.collapsed { padding-top: 4px; padding-bottom: 4px; }
+.grid-heading { grid-column: 1 / -1; font-size: 1rem; margin: 10px 2px 0; }
+.family-tile { cursor: pointer; }
+/* 指で押しやすい大きさ（44px 目安） */
+.family-select, .name-search-input { min-height: 40px; font-size: 1rem; }
+.step-btn { min-width: 44px; min-height: 44px; }
+.seg-btn, .btn-compact { min-height: 40px; }
+.tile-dismiss-btn { width: 44px; height: 44px; font-size: 1.1rem; }
+/* ヘッダーを低くする: スマホでは題名を隠し、「科一覧」と科の選択を1行に */
+.header-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.header-meta .family-select { flex: 1 1 60%; min-width: 0; width: auto; }
+.header-meta .name-search { flex: 1 1 55%; min-width: 0; }
+#families-btn { flex: 0 0 auto; }
+.photo-actions { flex-wrap: nowrap; overflow-x: auto; }
+.photo-actions .btn-compact { white-space: nowrap; flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .brand-title-wrap { display: none; }
+  .photo-dock { padding: 6px; margin-top: 6px; }
+}

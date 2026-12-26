@@ -5,7 +5,7 @@ const state = {
   currentSlug: "pomacentridae",
   dataset: null,
   speciesBySci: new Map(),
-  viewMode: "genera", // "genera" | "genus_species" | "all_species"
+  viewMode: "families", // "families" | "genera" | "genus_species" | "all_species"
   selectedGenus: null,
   dismissedGenera: new Set(),
   dismissedSpecies: new Set(),
@@ -48,6 +48,7 @@ function cacheElements() {
     "detail-similar-list", "detail-similar-source",
     "detail-traits-grid", "detail-dismiss-btn",
     "detail-evidence-section", "detail-evidence-list",
+    "families-btn", "trait-panel", "trait-toggle-btn", "control-bar",
   ];
   for (const id of ids) {
     els[id] = document.getElementById(id);
@@ -56,7 +57,13 @@ function cacheElements() {
 
 function bindEvents() {
   els["family-select"].addEventListener("change", (e) => {
-    loadFamilyDataset(e.target.value);
+    if (e.target.value) loadFamilyDataset(e.target.value);
+    else showFamilies();
+  });
+  els["families-btn"].addEventListener("click", showFamilies);
+  els["trait-toggle-btn"].addEventListener("click", () => {
+    const collapsed = els["trait-panel"].classList.toggle("collapsed");
+    els["trait-toggle-btn"].setAttribute("aria-expanded", String(!collapsed));
   });
 
   els["name-search-input"].addEventListener("input", (e) => renderSearchResults(e.target.value));
@@ -193,12 +200,10 @@ async function initApp() {
       if (!!a.family_ja !== !!b.family_ja) return a.family_ja ? -1 : 1;
       return collator.compare(toKatakana(a.family_ja || a.family), toKatakana(b.family_ja || b.family));
     });
-    els["family-select"].innerHTML = state.families
+    els["family-select"].innerHTML = `<option value="">科を選ぶ（${state.families.length}科）</option>` + state.families
       .map((f) => `<option value="${escapeHtml(f.slug)}">${escapeHtml(f.family_ja || f.family)} (${f.species_count}種)</option>`)
       .join("");
-    if (state.families.length > 0) {
-      await loadFamilyDataset(state.families[0].slug);
-    }
+    showFamilies();
   } catch (err) {
     els["tile-grid"].innerHTML = `<div class="empty-state">データの読み込みに失敗しました: ${escapeHtml(String(err))}</div>`;
   }
@@ -274,6 +279,55 @@ async function jumpToSearchItem(it) {
   if (it.sci) openDetailModal(it.sci);
 }
 
+// 釣りでよく出る科（科タイルの先頭に並べる）
+const FEATURED = ["sparidae", "carangidae", "sebastidae", "scorpaenidae", "epinephelidae", "lutjanidae", "lethrinidae",
+  "scombridae", "labridae", "tetraodontidae", "monacanthidae", "haemulidae", "mullidae", "siganidae", "kyphosidae",
+  "sillaginidae", "mugilidae", "sphyraenidae", "platycephalidae", "paralichthyidae", "pleuronectidae", "hexagrammidae",
+  "oplegnathidae", "lateolabracidae", "nemipteridae", "scaridae", "acanthuridae", "balistidae", "pomacentridae",
+  "holocentridae", "priacanthidae", "synodontidae", "muraenidae", "congridae", "trichiuridae", "belonidae",
+  "clupeidae", "plotosidae", "apogonidae", "gobiidae"];
+
+function showFamilies() {
+  state.viewMode = "families";
+  state.dataset = null;
+  state.currentSlug = "";
+  state.selectedGenus = null;
+  els["family-select"].value = "";
+  closeDetailModal();
+  renderFamilies();
+  window.scrollTo({ top: 0 });
+}
+
+function renderFamilies() {
+  els["trait-panel"].classList.add("hidden");
+  els["control-bar"].classList.add("hidden");
+  els["genus-breadcrumb"].classList.add("hidden");
+  els["empty-state"].classList.add("hidden");
+  els["families-btn"].classList.add("hidden");
+  const bySlug = new Map(state.families.map((f) => [f.slug, f]));
+  const featured = FEATURED.map((s) => bySlug.get(s)).filter(Boolean);
+  const featuredSet = new Set(featured.map((f) => f.slug));
+  const rest = state.families.filter((f) => !featuredSet.has(f.slug));
+  const tile = (f) => `
+    <article class="tile-card family-tile" tabindex="0" data-slug="${escapeHtml(f.slug)}">
+      <div class="tile-thumb-wrap">${buildThumbHtml(f.photo, f.family_ja || f.family)}</div>
+      <div class="tile-body">
+        <h3 class="tile-ja">${escapeHtml(f.family_ja || f.family)}</h3>
+        ${(f.examples_ja || []).length ? `<p class="tile-examples">${escapeHtml(f.examples_ja.join("・"))} など</p>` : ""}
+        <div class="tile-meta-row"><span class="count-chip">${f.species_count} 種</span></div>
+      </div>
+    </article>`;
+  els["tile-grid"].innerHTML =
+    `<h2 class="grid-heading">釣りでよく出る科</h2>` + featured.map(tile).join("") +
+    `<h2 class="grid-heading">すべての科（五十音順・${rest.length}科）</h2>` + rest.map(tile).join("");
+  els["tile-grid"].querySelectorAll(".family-tile").forEach((card) => {
+    attachImgFallback(card);
+    const open = () => { els["family-select"].value = card.dataset.slug; loadFamilyDataset(card.dataset.slug); window.scrollTo({ top: 0 }); };
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  });
+}
+
 async function loadFamilyDataset(slug) {
   state.currentSlug = slug;
   state.viewMode = "genera";
@@ -287,6 +341,11 @@ async function loadFamilyDataset(slug) {
   const data = await res.json();
   state.dataset = data;
   state.speciesBySci = new Map(data.species.map((s) => [s.scientific_name, s]));
+  // 属が1つだけの科は、属タイルを飛ばして種を直接出す
+  if (data.genera.length <= 1) state.viewMode = "all_species";
+  els["trait-panel"].classList.remove("hidden");
+  els["control-bar"].classList.remove("hidden");
+  els["families-btn"].classList.remove("hidden");
 
   // Request Service Worker to precache representative photos for offline use
   if ("serviceWorker" in navigator) {
@@ -437,6 +496,7 @@ function resetAll() {
 }
 
 function render() {
+  if (state.viewMode === "families") { renderFamilies(); return; }
   if (!state.dataset) return;
 
   const allSpecies = state.dataset.species;
@@ -756,6 +816,10 @@ function openDetailModal(sci) {
   }
 
   // Descriptions
+  // 説明文のない項目は見出しごと隠す
+  els["detail-color-pattern"].closest(".detail-section").hidden = !sp.color_pattern;
+  els["detail-field-marks"].closest(".detail-section").hidden = !(sp.field_marks && sp.field_marks.length);
+  els["detail-similar-list"].closest(".detail-section").hidden = !(sp.similar_species && sp.similar_species.length);
   els["detail-color-pattern"].textContent = sp.color_pattern || "記載なし";
   els["detail-color-source"].textContent = sp.color_pattern_source ? `出典: ${sp.color_pattern_source}` : "";
 
