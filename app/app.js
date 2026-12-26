@@ -963,8 +963,50 @@ function openDetailModal(sci) {
     )
     .join("");
 
+  renderCompareStrip(sp);
+
   els["detail-modal"].classList.remove("hidden");
   document.body.style.overflow = "hidden";
+}
+
+// 同じ属でまだ候補に残っている種を横に並べ、条数などの違いに色をつける
+function renderCompareStrip(sp) {
+  const section = document.getElementById("detail-compare-section");
+  const strip = document.getElementById("detail-compare");
+  const rows = [
+    ["背鰭棘", (x) => x.traits.dorsal_spines.raw],
+    ["背鰭軟条", (x) => x.traits.dorsal_soft_rays.raw],
+    ["臀鰭軟条", (x) => x.traits.anal_soft_rays.raw],
+    ["最大", (x) => (x.traits.max_length ? `${x.traits.max_length}cm` : "")],
+  ];
+  const rank = (x) => (x.region === "近海のみ" ? 2 : isDoubtful(x) ? 1 : 0);
+  const others = state.dataset.species
+    .filter((x) => x.genus === sp.genus && x.scientific_name !== sp.scientific_name && isSpeciesRemaining(x))
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, 12);
+  section.hidden = others.length === 0;
+  strip.innerHTML = "";
+  const card = (x, isSelf) => {
+    const el = document.createElement(isSelf ? "div" : "button");
+    if (!isSelf) el.type = "button";
+    el.className = "compare-card" + (isSelf ? " self" : "");
+    const lines = rows
+      .map(([label, get]) => {
+        const v = get(x) || "不明";
+        const diff = !isSelf && get(x) && get(sp) && get(x) !== get(sp);
+        return `<div class="compare-row"><span>${label}</span><b class="${diff ? "diff" : ""}">${escapeHtml(v)}</b></div>`;
+      })
+      .join("");
+    el.innerHTML = `<div class="compare-thumb">${buildThumbHtml(x.photo, x.ja_name || x.scientific_name)}</div>
+      <div class="compare-name">${escapeHtml(x.ja_name || x.scientific_name)}${isSelf ? "（この種）" : ""}</div>${lines}`;
+    attachImgFallback(el.querySelector(".compare-thumb"));
+    if (!isSelf) el.addEventListener("click", () => openDetailModal(x.scientific_name));
+    return el;
+  };
+  if (others.length === 0) return;
+  strip.appendChild(card(sp, true));
+  for (const x of others) strip.appendChild(card(x, false));
+  strip.scrollLeft = 0;
 }
 
 function renderModalPhoto(photo, sp) {

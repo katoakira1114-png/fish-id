@@ -1103,3 +1103,14 @@ body {
 .cat-chip { min-height: 40px; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
 .cat-chip.active { background: #0b4f6c; color: #fff; border-color: #0b4f6c; font-weight: 600; }
 .trait-toggle-count { font-size: 0.8rem; color: #0b4f6c; font-weight: 600; margin-left: 6px; }
+
+/* 同じ属の種を横に並べて比べる */
+.compare-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+.compare-card { flex: 0 0 132px; text-align: left; background: #fff; border: 1px solid #d5dee6; border-radius: 10px; padding: 0 0 6px; overflow: hidden; font: inherit; color: inherit; cursor: pointer; }
+.compare-card.self { border: 2px solid #0e7490; cursor: default; }
+.compare-thumb { position: relative; height: 88px; overflow: hidden; background: #e8eef3; }
+.compare-thumb img, .compare-thumb svg { width: 100%; height: 100%; object-fit: cover; }
+.compare-name { font-size: 13px; font-weight: 700; padding: 6px 8px 2px; line-height: 1.3; word-break: break-all; }
+.compare-row { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; padding: 1px 8px; color: #52606d; }
+.compare-row b { color: #1f2933; font-weight: 600; }
+.compare-row b.diff { color: #b45309; background: #fef3c7; border-radius: 4px; padding: 0 4px; }
