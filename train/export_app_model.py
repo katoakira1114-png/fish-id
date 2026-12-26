@@ -19,10 +19,9 @@ from evaluate_views import ROOT, load_net, region_of
 from features import load_rows
 
 
-def fit_temperature(z, rows):
-    lab = {str(s): i for i, s in enumerate(z["species"])}
-    y = torch.tensor([lab[rows[str(i)]["species"]] for i in z["id"]])[::2]
-    logits = torch.from_numpy(z["logits"].astype(np.float32))[::2]
+def temperature_of(logits, y):
+    """評価用写真の半分だけを使い、確率が実際の当たる率に近づく温度を選ぶ。"""
+    logits, y = logits[::2], y[::2]
     best = None
     for t in np.arange(0.5, 2.51, 0.05):
         p = (logits / t).softmax(2).mean(1)
@@ -30,6 +29,21 @@ def fit_temperature(z, rows):
         if best is None or nll < best[0]:
             best = (nll, float(t))
     return best[1]
+
+
+def near_bias(species, region, near):
+    return torch.tensor([0.0 if region.get(s) == "日本産" else math.log(near) for s in species])
+
+
+def to_int8(model, size, path):
+    for m in model.modules():
+        if hasattr(m, "fused_attn"):
+            m.fused_attn = False
+    tmp = path + ".fp32"
+    torch.onnx.export(model, (torch.zeros(1, 3, size, size),), tmp, input_names=["image"], output_names=["logits"],
+                      opset_version=17, dynamo=False)
+    quantize_dynamic(tmp, path, weight_type=QuantType.QInt8, per_channel=True, op_types_to_quantize=["MatMul", "Gemm"])
+    os.remove(tmp)
 
 
 class AppNet(torch.nn.Module):
@@ -63,31 +77,26 @@ def main():
     ap.add_argument("--near", type=float, default=0.3)
     a = ap.parse_args()
     net, species, cfg = load_net(a.ckpt, a.name)
-    timm_attn = [m for m in net.modules() if hasattr(m, "fused_attn")]
-    for m in timm_attn:
-        m.fused_attn = False
-    t = fit_temperature(np.load(a.preds), {r["id"]: r for r in load_rows(a.root)})
+    z = np.load(a.preds)
+    rows = {r["id"]: r for r in load_rows(a.root)}
+    lab = {str(s): i for i, s in enumerate(z["species"])}
+    t = temperature_of(torch.from_numpy(z["logits"].astype(np.float32)),
+                       torch.tensor([lab[rows[str(i)]["species"]] for i in z["id"]]))
     print("temperature", t)
     region = region_of()
-    japan = [region.get(s) == "日本産" for s in species]
-    bias = torch.tensor([0.0 if j else math.log(a.near) for j in japan])
     size = cfg["input_size"][-1]
     out = os.path.join(ROOT, "app/model")
     os.makedirs(out, exist_ok=True)
-    tmp = a.ckpt + ".onnx"
-    torch.onnx.export(AppNet(net, t, bias).eval(), (torch.zeros(1, 3, size, size),), tmp,
-                      input_names=["image"], output_names=["logits"], opset_version=17, dynamo=False)
     name = f"fish-{a.version}.onnx"
-    quantize_dynamic(tmp, os.path.join(out, name), weight_type=QuantType.QInt8, per_channel=True,
-                     op_types_to_quantize=["MatMul", "Gemm"])
+    to_int8(AppNet(net, t, near_bias(species, region, a.near)).eval(), size, os.path.join(out, name))
     info, families = species_info()
     missing = [s for s in species if s not in info]
     if missing:
         raise SystemExit(f"アプリのデータに無い種: {missing[:5]} ほか {len(missing)}")
     rows = []
-    for s, j in zip(species, japan):
+    for s in species:
         ja, slug, genus_ja, url = info[s]
-        rows.append([s, ja, slug, genus_ja, int(j), url])
+        rows.append([s, ja, slug, genus_ja, int(region.get(s) == "日本産"), url])
     used = {r[2] for r in rows}
     vendor = os.path.join(ROOT, "app/vendor/ort")
     meta = dict(model=name, bytes=os.path.getsize(os.path.join(out, name)),

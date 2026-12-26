@@ -34,12 +34,13 @@ const PhotoId = (() => {
       <p class="pid-status" role="status"></p>
       <div class="pid-genera"></div>
       <div class="pid-list"></div>
-      <button type="button" class="btn btn-secondary btn-compact pid-more hidden">次の候補を見る</button>`;
+      <button type="button" class="btn btn-secondary btn-compact pid-more hidden">次の候補を見る</button>
+      <button type="button" class="btn btn-text pid-undo hidden"></button>`;
     document.querySelector(".main-container").prepend(panel);
     const q = (c) => panel.querySelector(c);
     ui = {
       panel, canvas: q(".pid-canvas"), stage: q(".pid-stage"), box: q(".pid-box"), reset: q(".pid-reset"),
-      status: q(".pid-status"), genera: q(".pid-genera"), list: q(".pid-list"), more: q(".pid-more"),
+      status: q(".pid-status"), genera: q(".pid-genera"), list: q(".pid-list"), more: q(".pid-more"), undo: q(".pid-undo"),
     };
     q(".pid-close").addEventListener("click", () => panel.classList.add("hidden"));
     ui.reset.addEventListener("click", () => {
@@ -49,6 +50,10 @@ const PhotoId = (() => {
     });
     ui.more.addEventListener("click", () => {
       shown += PAGE;
+      renderResults();
+    });
+    ui.undo.addEventListener("click", () => {
+      dropped = new Set();
       renderResults();
     });
     panel.addEventListener("click", onResultClick);
@@ -218,6 +223,7 @@ const PhotoId = (() => {
     dropped = new Set();
     ui.genera.innerHTML = ui.list.innerHTML = "";
     ui.more.classList.add("hidden");
+    ui.undo.classList.add("hidden");
     try {
       setStatus("判定データを読み込み中…");
       await startWorker();
@@ -236,6 +242,8 @@ const PhotoId = (() => {
   const pct = (p) => (p >= 0.995 ? "99%" : p >= 0.01 ? `${Math.round(p * 100)}%` : "1%未満");
 
   function renderResults() {
+    ui.undo.textContent = `✕で消した${dropped.size}種を戻す`;
+    ui.undo.classList.toggle("hidden", dropped.size === 0);
     const order = Array.from(probs.keys()).filter((i) => !dropped.has(i)).sort((a, b) => probs[b] - probs[a]);
     const genera = new Map();
     for (const i of order) {
