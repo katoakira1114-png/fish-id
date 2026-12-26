@@ -67,7 +67,7 @@
     <section id="trait-panel" class="trait-panel collapsed hidden" aria-label="形質による絞り込み">
       <div class="trait-panel-head">
         <button id="trait-toggle-btn" type="button" class="trait-toggle" aria-expanded="false">
-          <span class="section-heading">見た目で絞る</span><span class="trait-toggle-mark" aria-hidden="true">▾</span><span id="trait-toggle-count" class="trait-toggle-count"></span>
+          <span class="section-heading">見た目で並べ替える</span><span class="trait-toggle-mark" aria-hidden="true">▾</span><span id="trait-toggle-count" class="trait-toggle-count"></span>
         </button>
         <button id="clear-traits-btn" type="button" class="btn btn-text">形質クリア</button>
       </div>
@@ -105,11 +105,11 @@
 
       <div id="trait-status-bar" class="trait-status-bar">
         <div id="trait-counts-pills" class="trait-counts-pills">
-          <span class="pill pill-neutral">数値を入力すると「一致 / 不明（残す） / 不一致」を判定します</span>
+          <span class="pill pill-neutral">見た目を選ぶか条数を入れると、合う度合いの高い順に並びます</span>
         </div>
         <label class="checkbox-inline">
-          <input id="hide-mismatch-toggle" type="checkbox" checked />
-          <span>不一致を隠す</span>
+          <input id="hide-mismatch-toggle" type="checkbox" />
+          <span>合わない種を隠す</span>
         </label>
       </div>
     </section>

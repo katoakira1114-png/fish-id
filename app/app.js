@@ -16,7 +16,7 @@ const state = {
     analSoft: null,
   },
   catInputs: {}, // 体形・尾鰭・模様（key -> 選んだ選択肢の番号）
-  hideMismatch: true,
+  hideMismatch: false,
   activeModalSci: null,
   targetPhotoObjectUrl: null,
 };
@@ -462,7 +462,7 @@ function compareTrait(rangeObj, inputVal) {
 function evaluateSpecies(sp) {
   const { dorsalSpines, dorsalSoft, analSoft } = state.traitInputs;
   if (!isTraitsActive()) {
-    return { status: "all", details: { dorsalSpines: "none", dorsalSoft: "none", analSoft: "none" } };
+    return { status: "all", score: 1, details: { dorsalSpines: "none", dorsalSoft: "none", analSoft: "none" } };
   }
   const details = {
     dorsalSpines: compareTrait(sp.traits.dorsal_spines, dorsalSpines),
@@ -470,13 +470,15 @@ function evaluateSpecies(sp) {
     analSoft: compareTrait(sp.traits.anal_soft_rays, analSoft),
   };
   const activeResults = Object.values(details).concat(CAT_FILTERS.map((f) => compareCat(f, sp))).filter((r) => r !== "none");
+  // 合う度合い: 一致=1、不明=0.5、不一致=0 の平均。現場の見立ては曖昧なので、合わない種も消さず下位に残す
+  const score = activeResults.reduce((a, r) => a + (r === "match" ? 1 : r === "unknown" ? 0.5 : 0), 0) / activeResults.length;
   if (activeResults.includes("mismatch")) {
-    return { status: "mismatch", details };
+    return { status: "mismatch", score, details };
   }
   if (activeResults.includes("unknown")) {
-    return { status: "unknown", details };
+    return { status: "unknown", score, details };
   }
-  return { status: "match", details };
+  return { status: "match", score, details };
 }
 
 function isTraitsActive() {
@@ -590,6 +592,9 @@ function render() {
     }
   }
 
+  // 合う度合いの高い順に並べる（同点は元の順）
+  if (activeTraits) remainingSpecies.sort((a, b) => b.evalRes.score - a.evalRes.score);
+
   const remainingGenera = new Set(remainingSpecies.map((x) => x.sp.genus));
 
   // Header & control bar counters
@@ -605,17 +610,18 @@ function render() {
   // Trait summary pills
   if (activeTraits) {
     els["trait-counts-pills"].innerHTML = `
-      <span class="pill pill-match">一致: ${matchCount}種</span>
-      <span class="pill pill-unknown">不明（残す）: ${unknownCount}種</span>
-      <span class="pill pill-mismatch">不一致: ${mismatchCount}種</span>
+      <span class="pill pill-match">全部合う: ${matchCount}種</span>
+      <span class="pill pill-unknown">データ不足: ${unknownCount}種</span>
+      <span class="pill pill-mismatch">一部合わない: ${mismatchCount}種</span>
+      <span class="pill pill-neutral">合う度合いの高い順に表示（消しません）</span>
     `;
   } else {
     els["trait-counts-pills"].innerHTML =
-      `<span class="pill pill-neutral">見た目を選ぶか条数を入れると絞り込めます。データのない種は「不明」として残ります</span>`;
+      `<span class="pill pill-neutral">見た目を選ぶか条数を入れると、合う度合いの高い順に並びます。合わない種も消さずに下に残ります</span>`;
   }
   renderCatFilters();
   const nActive = Object.keys(state.catInputs).length + Object.values(state.traitInputs).filter((v) => v !== null).length;
-  els["trait-toggle-count"].textContent = nActive > 0 ? `${nActive}件で絞り込み中` : "";
+  els["trait-toggle-count"].textContent = nActive > 0 ? `${nActive}件で並べ替え中` : "";
 
   // Tabs state
   els["tab-genera"].classList.toggle("active", state.viewMode !== "all_species");
@@ -662,7 +668,9 @@ function renderGenusTiles(remainingSpecies, activeTraits) {
   let count = 0;
   const frag = document.createDocumentFragment();
 
-  for (const gMeta of state.dataset.genera) {
+  const best = (g) => Math.max(0, ...(byGenus.get(g.genus) || []).map((x) => x.evalRes.score));
+  const generaOrdered = activeTraits ? [...state.dataset.genera].sort((a, b) => best(b) - best(a)) : state.dataset.genera;
+  for (const gMeta of generaOrdered) {
     if (state.dismissedGenera.has(gMeta.genus)) continue;
     const remList = byGenus.get(gMeta.genus) || [];
     if (remList.length === 0) continue;
@@ -699,7 +707,7 @@ function renderGenusTiles(remainingSpecies, activeTraits) {
           <span class="count-chip">残り ${remList.length} / ${gMeta.species_count} 種</span>
           ${
             activeTraits
-              ? `<span class="meristic-line">一致${matchCnt}・不明${unkCnt}</span>`
+              ? `${buildScoreBadge(best(gMeta))}<span class="meristic-line">全部合う${matchCnt}種</span>`
               : `<span class="meristic-line">タップで種一覧 →</span>`
           }
         </div>
@@ -736,14 +744,14 @@ function renderSpeciesTiles(items, activeTraits) {
 
   for (const { sp, evalRes } of items) {
     const card = document.createElement("article");
-    card.className = "tile-card" + (evalRes.status === "mismatch" ? " is-mismatch" : "");
+    card.className = "tile-card" + (evalRes.score < 0.5 ? " is-mismatch" : "");
     card.tabIndex = 0;
     card.dataset.sci = sp.scientific_name;
 
     const dSpines = sp.traits.dorsal_spines.raw || "不明";
     const dSoft = sp.traits.dorsal_soft_rays.raw || "不明";
     const aSoft = sp.traits.anal_soft_rays.raw || "不明";
-    const badgeHtml = activeTraits ? buildStatusBadge(evalRes.status) : "";
+    const badgeHtml = activeTraits ? buildScoreBadge(evalRes.score) : "";
 
     card.innerHTML = `
       <div class="tile-thumb-wrap">
@@ -787,6 +795,12 @@ function renderSpeciesTiles(items, activeTraits) {
 
   els["tile-grid"].appendChild(frag);
   return items.length;
+}
+
+function buildScoreBadge(score) {
+  const pct = Math.round(score * 100);
+  const cls = pct >= 80 ? "match" : pct >= 50 ? "unknown" : "mismatch";
+  return `<span class="status-badge ${cls}" title="入力した見た目・条数と合う度合い">合う度 ${pct}%</span>`;
 }
 
 function buildStatusBadge(status) {
