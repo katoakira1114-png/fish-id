@@ -84,7 +84,7 @@ def main():
     report(logits, rows, species, load_rows(a.root))
 
 
-def report(logits, rows, species, all_rows):
+def report(logits, rows, species, all_rows, quiet=False):
     region = region_of()
     near = torch.tensor([region.get(s) != "日本産" for s in species])
     everything = list(range(len(rows)))
@@ -95,9 +95,11 @@ def report(logits, rows, species, all_rows):
         q = p.mean(1) * torch.where(near, f, 1.0)
         variants[f"both,near x{f}"] = q / q.sum(1, keepdim=True)
     for title, idx in (("all", everything), ("Japan", japan)):
-        print("==", title, len(idx), "photos")
-        for k, q in variants.items():
-            print(f"{k:16s}", json.dumps(evaluate(q[idx], rows, species, idx, all_rows)))
+        if not idx:
+            continue
+        lines = [f"{k:16s} {json.dumps(evaluate(q[idx], rows, species, idx, all_rows))}" for k, q in variants.items()]
+        if not quiet:
+            print("==", title, len(idx), "photos", *lines, sep="\n")
 
 
 if __name__ == "__main__":

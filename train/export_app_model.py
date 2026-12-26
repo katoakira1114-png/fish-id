@@ -10,6 +10,7 @@ import glob
 import json
 import math
 import os
+import tempfile
 
 import numpy as np
 import torch
@@ -39,7 +40,7 @@ def to_int8(model, size, path):
     for m in model.modules():
         if hasattr(m, "fused_attn"):
             m.fused_attn = False
-    tmp = path + ".fp32"
+    tmp = os.path.join(tempfile.gettempdir(), os.path.basename(path) + ".fp32")
     torch.onnx.export(model, (torch.zeros(1, 3, size, size),), tmp, input_names=["image"], output_names=["logits"],
                       opset_version=17, dynamo=False)
     quantize_dynamic(tmp, path, weight_type=QuantType.QInt8, per_channel=True, op_types_to_quantize=["MatMul", "Gemm"])

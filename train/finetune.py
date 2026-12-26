@@ -58,7 +58,9 @@ class Net(torch.nn.Module):
         self.head.bias.data = torch.as_tensor(b).clone()
 
     def forward(self, x):
-        return self.head(torch.nn.functional.normalize(self.body(x), dim=1))
+        f = torch.nn.functional.normalize(self.body(x).float(), dim=1)
+        with torch.autocast(x.device.type, enabled=False):  # 低精度だと僅差の候補が同点になる
+            return self.head(f)
 
 
 def main():
