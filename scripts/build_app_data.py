@@ -410,6 +410,13 @@ def update_families_manifest() -> None:
                 "described": sum(1 for sp in d.get("species", []) if sp.get("color_pattern")),
             }
         )
+        # 科タイル用: 代表写真（日本産で和名のある種のうち、魚が最も大きく写ったもの）と種の例
+        named = [sp for sp in d.get("species", []) if sp.get("region") != "近海のみ" and sp.get("ja_name") not in ("", None, "和名なし")]
+        cands = [sp for sp in (named or d.get("species", [])) if (sp.get("photo") or {}).get("url")]
+        if cands:
+            ph = max(cands, key=lambda sp: sp["photo"].get("score") or 0)["photo"]
+            entries[-1]["photo"] = {k: ph[k] for k in ("url", "license", "crop") if ph.get(k)}
+        entries[-1]["examples_ja"] = [sp["ja_name"] for sp in sorted(named, key=lambda sp: len(sp["ja_name"]))[:3]]
     # 説明文のある科を先に、残りは種数の多い順（ドロップダウンの並び）
     entries.sort(key=lambda e: (-(e["described"] > 0), -e["species_count"], e["slug"]))
     # 名前検索用の索引（科・属・種の和名/学名/英名）

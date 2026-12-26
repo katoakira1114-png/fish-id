@@ -5,7 +5,7 @@ const state = {
   currentSlug: "pomacentridae",
   dataset: null,
   speciesBySci: new Map(),
-  viewMode: "genera", // "genera" | "genus_species" | "all_species"
+  viewMode: "families", // "families" | "genera" | "genus_species" | "all_species"
   selectedGenus: null,
   dismissedGenera: new Set(),
   dismissedSpecies: new Set(),
@@ -15,7 +15,8 @@ const state = {
     dorsalSoft: null,
     analSoft: null,
   },
-  hideMismatch: true,
+  catInputs: {}, // 体形・尾鰭・模様（key -> 選んだ選択肢の番号）
+  hideMismatch: false,
   activeModalSci: null,
   targetPhotoObjectUrl: null,
 };
@@ -48,6 +49,7 @@ function cacheElements() {
     "detail-similar-list", "detail-similar-source",
     "detail-traits-grid", "detail-dismiss-btn",
     "detail-evidence-section", "detail-evidence-list",
+    "families-btn", "cat-filters", "trait-toggle-count", "trait-panel", "trait-toggle-btn", "control-bar",
   ];
   for (const id of ids) {
     els[id] = document.getElementById(id);
@@ -56,7 +58,13 @@ function cacheElements() {
 
 function bindEvents() {
   els["family-select"].addEventListener("change", (e) => {
-    loadFamilyDataset(e.target.value);
+    if (e.target.value) loadFamilyDataset(e.target.value);
+    else showFamilies();
+  });
+  els["families-btn"].addEventListener("click", showFamilies);
+  els["trait-toggle-btn"].addEventListener("click", () => {
+    const collapsed = els["trait-panel"].classList.toggle("collapsed");
+    els["trait-toggle-btn"].setAttribute("aria-expanded", String(!collapsed));
   });
 
   els["name-search-input"].addEventListener("input", (e) => renderSearchResults(e.target.value));
@@ -109,6 +117,15 @@ function bindEvents() {
       target.value = String(next);
       onTraitChange();
     });
+  });
+
+  els["cat-filters"].addEventListener("click", (e) => {
+    const btn = e.target.closest(".cat-chip");
+    if (!btn) return;
+    const i = Number(btn.dataset.i);
+    if (state.catInputs[btn.dataset.key] === i) delete state.catInputs[btn.dataset.key];
+    else state.catInputs[btn.dataset.key] = i;
+    render();
   });
 
   els["hide-mismatch-toggle"].addEventListener("change", (e) => {
@@ -169,6 +186,15 @@ function registerServiceWorker() {
     .register("./sw.js")
     .then(() => {
       els["offline-status"].textContent = "オフライン同期中";
+      // 釣りでよく出る科のデータを先に保存し、開いたことのない科も圏外で使えるようにする
+      navigator.serviceWorker.ready.then((reg) => {
+        if (!reg.active) return;
+        if (navigator.connection && navigator.connection.saveData) return;
+        reg.active.postMessage({
+          type: "PRECACHE_DATA",
+          urls: FEATURED.map((slug) => `./data/${slug}.json`),
+        });
+      });
     })
     .catch(() => {
       els["offline-status"].textContent = "キャッシュ未対応";
@@ -176,7 +202,12 @@ function registerServiceWorker() {
 
   navigator.serviceWorker.addEventListener("message", (event) => {
     const msg = event.data || {};
-    if (msg.type === "PRECACHE_DONE") {
+    if (msg.type === "DATA_DONE") {
+      els["offline-status"].textContent = `主な${msg.cached}科を保存済`;
+      els["offline-status"].title = "釣りでよく出る科は圏外でも開けます（写真は一度開いた科のみ）";
+      els["offline-status"].classList.add("ready");
+    }
+    if (msg.type === "PRECACHE_DONE" && !els["offline-status"].textContent.startsWith("主な")) {
       els["offline-status"].textContent = "オフライン対応済";
       els["offline-status"].classList.add("ready");
     }
@@ -193,12 +224,10 @@ async function initApp() {
       if (!!a.family_ja !== !!b.family_ja) return a.family_ja ? -1 : 1;
       return collator.compare(toKatakana(a.family_ja || a.family), toKatakana(b.family_ja || b.family));
     });
-    els["family-select"].innerHTML = state.families
+    els["family-select"].innerHTML = `<option value="">科を選ぶ（${state.families.length}科）</option>` + state.families
       .map((f) => `<option value="${escapeHtml(f.slug)}">${escapeHtml(f.family_ja || f.family)} (${f.species_count}種)</option>`)
       .join("");
-    if (state.families.length > 0) {
-      await loadFamilyDataset(state.families[0].slug);
-    }
+    showFamilies();
   } catch (err) {
     els["tile-grid"].innerHTML = `<div class="empty-state">データの読み込みに失敗しました: ${escapeHtml(String(err))}</div>`;
   }
@@ -274,12 +303,63 @@ async function jumpToSearchItem(it) {
   if (it.sci) openDetailModal(it.sci);
 }
 
+// 釣りでよく出る科（科タイルの先頭に並べる）
+const FEATURED = ["sparidae", "carangidae", "sebastidae", "scorpaenidae", "epinephelidae", "lutjanidae", "lethrinidae",
+  "scombridae", "labridae", "tetraodontidae", "monacanthidae", "haemulidae", "mullidae", "siganidae", "kyphosidae",
+  "sillaginidae", "mugilidae", "sphyraenidae", "platycephalidae", "paralichthyidae", "pleuronectidae", "hexagrammidae",
+  "oplegnathidae", "lateolabracidae", "nemipteridae", "scaridae", "acanthuridae", "balistidae", "pomacentridae",
+  "holocentridae", "priacanthidae", "synodontidae", "muraenidae", "congridae", "trichiuridae", "belonidae",
+  "clupeidae", "plotosidae", "apogonidae", "gobiidae"];
+
+function showFamilies() {
+  state.viewMode = "families";
+  state.dataset = null;
+  state.currentSlug = "";
+  state.selectedGenus = null;
+  els["family-select"].value = "";
+  closeDetailModal();
+  renderFamilies();
+  window.scrollTo({ top: 0 });
+}
+
+function renderFamilies() {
+  els["trait-panel"].classList.add("hidden");
+  els["control-bar"].classList.add("hidden");
+  els["genus-breadcrumb"].classList.add("hidden");
+  els["empty-state"].classList.add("hidden");
+  els["families-btn"].classList.add("hidden");
+  const bySlug = new Map(state.families.map((f) => [f.slug, f]));
+  const featured = FEATURED.map((s) => bySlug.get(s)).filter(Boolean);
+  const featuredSet = new Set(featured.map((f) => f.slug));
+  const rest = state.families.filter((f) => !featuredSet.has(f.slug));
+  const tile = (f) => `
+    <article class="tile-card family-tile" tabindex="0" data-slug="${escapeHtml(f.slug)}">
+      <div class="tile-thumb-wrap">${buildThumbHtml(f.photo, f.family_ja || f.family)}</div>
+      <div class="tile-body">
+        <h3 class="tile-ja">${escapeHtml(f.family_ja || f.family)}</h3>
+        ${(f.examples_ja || []).length ? `<p class="tile-examples">${escapeHtml(f.examples_ja.join("・"))} など</p>` : ""}
+        <div class="tile-meta-row"><span class="count-chip">${f.species_count} 種</span></div>
+      </div>
+    </article>`;
+  els["tile-grid"].innerHTML =
+    `<h2 class="grid-heading">釣りでよく出る科</h2>` + featured.map(tile).join("") +
+    `<h2 class="grid-heading">すべての科（五十音順・${rest.length}科）</h2>` + rest.map(tile).join("");
+  els["tile-grid"].querySelectorAll(".family-tile").forEach((card) => {
+    attachImgFallback(card);
+    const open = () => { els["family-select"].value = card.dataset.slug; loadFamilyDataset(card.dataset.slug); window.scrollTo({ top: 0 }); };
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  });
+}
+
 async function loadFamilyDataset(slug) {
   state.currentSlug = slug;
   state.viewMode = "genera";
   state.selectedGenus = null;
-  state.dismissedGenera.clear();
-  state.dismissedSpecies.clear();
+  // 前にこの科で消した候補を端末から戻す（再読み込みや科の切り替えで消えないように）
+  const saved = loadDismissed(slug);
+  state.dismissedGenera = new Set(saved.g);
+  state.dismissedSpecies = new Set(saved.s);
   state.undoStack = [];
   closeDetailModal();
 
@@ -287,6 +367,11 @@ async function loadFamilyDataset(slug) {
   const data = await res.json();
   state.dataset = data;
   state.speciesBySci = new Map(data.species.map((s) => [s.scientific_name, s]));
+  // 属が1つだけの科は、属タイルを飛ばして種を直接出す
+  if (data.genera.length <= 1) state.viewMode = "all_species";
+  els["trait-panel"].classList.remove("hidden");
+  els["control-bar"].classList.remove("hidden");
+  els["families-btn"].classList.remove("hidden");
 
   // Request Service Worker to precache representative photos for offline use
   if ("serviceWorker" in navigator) {
@@ -345,6 +430,29 @@ function parseIntOrNull(val) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+// 見た目で選ぶ絞り込み。値は FishBase の語（小文字）で判定し、空欄は「不明」として残す
+const CAT_FILTERS = [
+  { key: "body_shape", label: "体形", opts: [["細長い", (v) => v === "elongated"], ["ウナギ形", (v) => v === "eel-like"], ["ふつう", (v) => v.startsWith("fusiform")], ["体高が高い", (v) => v.startsWith("short")]] },
+  { key: "caudal_fin", label: "尾鰭", opts: [["二叉", (v) => v.includes("forked") || v.includes("lunate")], ["まっすぐ", (v) => v.includes("truncate")], ["円い", (v) => v.includes("rounded")], ["尖る", (v) => v.includes("pointed") || v.includes("lanceolate")]] },
+  { key: "spots", label: "斑点", opts: [["あり", (v) => v.includes("spot") && !v.startsWith("no")], ["なし", (v) => v.startsWith("no")]] },
+  { key: "bars", label: "横縞（背から腹）", opts: [["あり", (v) => v === "present"], ["なし", (v) => v === "absent"]] },
+  { key: "stripes", label: "縦縞（頭から尾）", opts: [["あり", (v) => v === "present"], ["なし", (v) => v === "absent"]] },
+];
+
+function compareCat(f, sp) {
+  const i = state.catInputs[f.key];
+  if (i === undefined) return "none";
+  const v = String(sp.traits[f.key] || "").toLowerCase();
+  if (!v || v.startsWith("other")) return "unknown";
+  return f.opts[i][1](v) ? "match" : "mismatch";
+}
+
+function renderCatFilters() {
+  els["cat-filters"].innerHTML = CAT_FILTERS.map((f) => `
+    <div class="cat-row"><span class="cat-label">${f.label}</span>${f.opts.map((o, i) =>
+      `<button type="button" class="cat-chip${state.catInputs[f.key] === i ? " active" : ""}" data-key="${f.key}" data-i="${i}" aria-pressed="${state.catInputs[f.key] === i}">${o[0]}</button>`).join("")}</div>`).join("");
+}
+
 function compareTrait(rangeObj, inputVal) {
   if (inputVal === null) return "none";
   if (!rangeObj || rangeObj.min === null || rangeObj.max === null) return "unknown";
@@ -353,28 +461,29 @@ function compareTrait(rangeObj, inputVal) {
 
 function evaluateSpecies(sp) {
   const { dorsalSpines, dorsalSoft, analSoft } = state.traitInputs;
-  const active = dorsalSpines !== null || dorsalSoft !== null || analSoft !== null;
-  if (!active) {
-    return { status: "all", details: { dorsalSpines: "none", dorsalSoft: "none", analSoft: "none" } };
+  if (!isTraitsActive()) {
+    return { status: "all", score: 1, details: { dorsalSpines: "none", dorsalSoft: "none", analSoft: "none" } };
   }
   const details = {
     dorsalSpines: compareTrait(sp.traits.dorsal_spines, dorsalSpines),
     dorsalSoft: compareTrait(sp.traits.dorsal_soft_rays, dorsalSoft),
     analSoft: compareTrait(sp.traits.anal_soft_rays, analSoft),
   };
-  const activeResults = Object.values(details).filter((r) => r !== "none");
+  const activeResults = Object.values(details).concat(CAT_FILTERS.map((f) => compareCat(f, sp))).filter((r) => r !== "none");
+  // 合う度合い: 一致=1、不明=0.5、不一致=0 の平均。現場の見立ては曖昧なので、合わない種も消さず下位に残す
+  const score = activeResults.reduce((a, r) => a + (r === "match" ? 1 : r === "unknown" ? 0.5 : 0), 0) / activeResults.length;
   if (activeResults.includes("mismatch")) {
-    return { status: "mismatch", details };
+    return { status: "mismatch", score, details };
   }
   if (activeResults.includes("unknown")) {
-    return { status: "unknown", details };
+    return { status: "unknown", score, details };
   }
-  return { status: "match", details };
+  return { status: "match", score, details };
 }
 
 function isTraitsActive() {
   const { dorsalSpines, dorsalSoft, analSoft } = state.traitInputs;
-  return dorsalSpines !== null || dorsalSoft !== null || analSoft !== null;
+  return dorsalSpines !== null || dorsalSoft !== null || analSoft !== null || Object.keys(state.catInputs).length > 0;
 }
 
 function isSpeciesManuallyDismissed(sp) {
@@ -388,6 +497,24 @@ function isSpeciesRemaining(sp) {
     return false;
   }
   return true;
+}
+
+function loadDismissed(slug) {
+  try {
+    const d = JSON.parse(localStorage.getItem(`fishid:dismissed:${slug}`) || "{}");
+    return { g: Array.isArray(d.g) ? d.g : [], s: Array.isArray(d.s) ? d.s : [] };
+  } catch (_) {
+    return { g: [], s: [] };
+  }
+}
+
+function saveDismissed() {
+  if (!state.currentSlug) return;
+  const key = `fishid:dismissed:${state.currentSlug}`;
+  try {
+    if (state.dismissedGenera.size + state.dismissedSpecies.size === 0) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify({ g: [...state.dismissedGenera], s: [...state.dismissedSpecies] }));
+  } catch (_) { /* 保存できない端末では何もしない */ }
 }
 
 function dismissGenus(genus) {
@@ -424,6 +551,7 @@ function clearTraits() {
   els["input-dorsal-soft"].value = "";
   els["input-anal-soft"].value = "";
   state.traitInputs = { dorsalSpines: null, dorsalSoft: null, analSoft: null };
+  state.catInputs = {};
   render();
 }
 
@@ -437,8 +565,10 @@ function resetAll() {
 }
 
 function render() {
+  if (state.viewMode === "families") { renderFamilies(); return; }
   if (!state.dataset) return;
 
+  saveDismissed();
   const allSpecies = state.dataset.species;
   const activeTraits = isTraitsActive();
 
@@ -462,13 +592,16 @@ function render() {
     }
   }
 
+  // 合う度合いの高い順に並べる（同点は元の順）
+  if (activeTraits) remainingSpecies.sort((a, b) => b.evalRes.score - a.evalRes.score);
+
   const remainingGenera = new Set(remainingSpecies.map((x) => x.sp.genus));
 
   // Header & control bar counters
   els["remaining-count"].textContent = `残り ${remainingSpecies.length} / ${allSpecies.length} 種（${remainingGenera.size} / ${state.dataset.genera_count} 属）`;
   const manualDismissedTotal = allSpecies.length - manualAliveCount;
   els["dismissed-count"].textContent =
-    manualDismissedTotal > 0 ? `手動✕除外: ${manualDismissedTotal}種` : "";
+    manualDismissedTotal > 0 ? `✕で消した: ${manualDismissedTotal}種（「全リセット」で戻る）` : "";
 
   els["undo-btn"].disabled = state.undoStack.length === 0;
   els["undo-btn"].textContent =
@@ -477,14 +610,18 @@ function render() {
   // Trait summary pills
   if (activeTraits) {
     els["trait-counts-pills"].innerHTML = `
-      <span class="pill pill-match">一致: ${matchCount}種</span>
-      <span class="pill pill-unknown">不明（残す）: ${unknownCount}種</span>
-      <span class="pill pill-mismatch">不一致: ${mismatchCount}種</span>
+      <span class="pill pill-match">全部合う: ${matchCount}種</span>
+      <span class="pill pill-unknown">データ不足: ${unknownCount}種</span>
+      <span class="pill pill-mismatch">一部合わない: ${mismatchCount}種</span>
+      <span class="pill pill-neutral">合う度合いの高い順に表示（消しません）</span>
     `;
   } else {
     els["trait-counts-pills"].innerHTML =
-      `<span class="pill pill-neutral">背鰭棘数・背鰭軟条数・臀鰭軟条数を入力すると範囲比較で絞り込めます</span>`;
+      `<span class="pill pill-neutral">見た目を選ぶか条数を入れると、合う度合いの高い順に並びます。合わない種も消さずに下に残ります</span>`;
   }
+  renderCatFilters();
+  const nActive = Object.keys(state.catInputs).length + Object.values(state.traitInputs).filter((v) => v !== null).length;
+  els["trait-toggle-count"].textContent = nActive > 0 ? `${nActive}件で並べ替え中` : "";
 
   // Tabs state
   els["tab-genera"].classList.toggle("active", state.viewMode !== "all_species");
@@ -531,7 +668,9 @@ function renderGenusTiles(remainingSpecies, activeTraits) {
   let count = 0;
   const frag = document.createDocumentFragment();
 
-  for (const gMeta of state.dataset.genera) {
+  const best = (g) => Math.max(0, ...(byGenus.get(g.genus) || []).map((x) => x.evalRes.score));
+  const generaOrdered = activeTraits ? [...state.dataset.genera].sort((a, b) => best(b) - best(a)) : state.dataset.genera;
+  for (const gMeta of generaOrdered) {
     if (state.dismissedGenera.has(gMeta.genus)) continue;
     const remList = byGenus.get(gMeta.genus) || [];
     if (remList.length === 0) continue;
@@ -568,7 +707,7 @@ function renderGenusTiles(remainingSpecies, activeTraits) {
           <span class="count-chip">残り ${remList.length} / ${gMeta.species_count} 種</span>
           ${
             activeTraits
-              ? `<span class="meristic-line">一致${matchCnt}・不明${unkCnt}</span>`
+              ? `${buildScoreBadge(best(gMeta))}<span class="meristic-line">全部合う${matchCnt}種</span>`
               : `<span class="meristic-line">タップで種一覧 →</span>`
           }
         </div>
@@ -605,14 +744,14 @@ function renderSpeciesTiles(items, activeTraits) {
 
   for (const { sp, evalRes } of items) {
     const card = document.createElement("article");
-    card.className = "tile-card" + (evalRes.status === "mismatch" ? " is-mismatch" : "");
+    card.className = "tile-card" + (evalRes.score < 0.5 ? " is-mismatch" : "");
     card.tabIndex = 0;
     card.dataset.sci = sp.scientific_name;
 
     const dSpines = sp.traits.dorsal_spines.raw || "不明";
     const dSoft = sp.traits.dorsal_soft_rays.raw || "不明";
     const aSoft = sp.traits.anal_soft_rays.raw || "不明";
-    const badgeHtml = activeTraits ? buildStatusBadge(evalRes.status) : "";
+    const badgeHtml = activeTraits ? buildScoreBadge(evalRes.score) : "";
 
     card.innerHTML = `
       <div class="tile-thumb-wrap">
@@ -656,6 +795,12 @@ function renderSpeciesTiles(items, activeTraits) {
 
   els["tile-grid"].appendChild(frag);
   return items.length;
+}
+
+function buildScoreBadge(score) {
+  const pct = Math.round(score * 100);
+  const cls = pct >= 80 ? "match" : pct >= 50 ? "unknown" : "mismatch";
+  return `<span class="status-badge ${cls}" title="入力した見た目・条数と合う度合い">合う度 ${pct}%</span>`;
 }
 
 function buildStatusBadge(status) {
@@ -756,6 +901,10 @@ function openDetailModal(sci) {
   }
 
   // Descriptions
+  // 説明文のない項目は見出しごと隠す
+  els["detail-color-pattern"].closest(".detail-section").hidden = !sp.color_pattern;
+  els["detail-field-marks"].closest(".detail-section").hidden = !(sp.field_marks && sp.field_marks.length);
+  els["detail-similar-list"].closest(".detail-section").hidden = !(sp.similar_species && sp.similar_species.length);
   els["detail-color-pattern"].textContent = sp.color_pattern || "記載なし";
   els["detail-color-source"].textContent = sp.color_pattern_source ? `出典: ${sp.color_pattern_source}` : "";
 
@@ -828,8 +977,50 @@ function openDetailModal(sci) {
     )
     .join("");
 
+  renderCompareStrip(sp);
+
   els["detail-modal"].classList.remove("hidden");
   document.body.style.overflow = "hidden";
+}
+
+// 同じ属でまだ候補に残っている種を横に並べ、条数などの違いに色をつける
+function renderCompareStrip(sp) {
+  const section = document.getElementById("detail-compare-section");
+  const strip = document.getElementById("detail-compare");
+  const rows = [
+    ["背鰭棘", (x) => x.traits.dorsal_spines.raw],
+    ["背鰭軟条", (x) => x.traits.dorsal_soft_rays.raw],
+    ["臀鰭軟条", (x) => x.traits.anal_soft_rays.raw],
+    ["最大", (x) => (x.traits.max_length ? `${x.traits.max_length}cm` : "")],
+  ];
+  const rank = (x) => (x.region === "近海のみ" ? 2 : isDoubtful(x) ? 1 : 0);
+  const others = state.dataset.species
+    .filter((x) => x.genus === sp.genus && x.scientific_name !== sp.scientific_name && isSpeciesRemaining(x))
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, 12);
+  section.hidden = others.length === 0;
+  strip.innerHTML = "";
+  const card = (x, isSelf) => {
+    const el = document.createElement(isSelf ? "div" : "button");
+    if (!isSelf) el.type = "button";
+    el.className = "compare-card" + (isSelf ? " self" : "");
+    const lines = rows
+      .map(([label, get]) => {
+        const v = get(x) || "不明";
+        const diff = !isSelf && get(x) && get(sp) && get(x) !== get(sp);
+        return `<div class="compare-row"><span>${label}</span><b class="${diff ? "diff" : ""}">${escapeHtml(v)}</b></div>`;
+      })
+      .join("");
+    el.innerHTML = `<div class="compare-thumb">${buildThumbHtml(x.photo, x.ja_name || x.scientific_name)}</div>
+      <div class="compare-name">${escapeHtml(x.ja_name || x.scientific_name)}${isSelf ? "（この種）" : ""}</div>${lines}`;
+    attachImgFallback(el.querySelector(".compare-thumb"));
+    if (!isSelf) el.addEventListener("click", () => openDetailModal(x.scientific_name));
+    return el;
+  };
+  if (others.length === 0) return;
+  strip.appendChild(card(sp, true));
+  for (const x of others) strip.appendChild(card(x, false));
+  strip.scrollLeft = 0;
 }
 
 function renderModalPhoto(photo, sp) {
