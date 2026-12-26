@@ -1,4 +1,4 @@
-const APP_CACHE = "fish-id-shell-v18";
+const APP_CACHE = "fish-id-shell-v20";
 const PHOTO_CACHE = "fish-id-photos-v1";
 // 写真判定のモデルと計算ライブラリ（約40MB）。更新のたびに取り直さないよう別に持つ。モデルを替えたら番号を上げる
 const MODEL_CACHE = "fish-id-model-v1";
