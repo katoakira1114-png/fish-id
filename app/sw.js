@@ -1,11 +1,17 @@
-const APP_CACHE = "fish-id-shell-v10";
+const APP_CACHE = "fish-id-shell-v12";
 const PHOTO_CACHE = "fish-id-photos-v1";
+// 写真判定のモデルと計算ライブラリ（約40MB）。更新のたびに取り直さないよう別に持つ。モデルを替えたら番号を上げる
+const MODEL_CACHE = "fish-id-model-v1";
 
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
+  "./photo-id.js",
+  "./photo-id.css",
+  "./photo-id-worker.js",
+  "./model/labels.json",
   "./manifest.json",
   "./data/families.json",
   "./data/search_index.json",
@@ -24,7 +30,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k !== APP_CACHE && k !== PHOTO_CACHE)
+          .filter((k) => k !== APP_CACHE && k !== PHOTO_CACHE && k !== MODEL_CACHE)
           .map((k) => caches.delete(k))
       )
     )
@@ -84,6 +90,19 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   const isSameOrigin = url.origin === self.location.origin;
+
+  if (isSameOrigin && /\/(vendor\/ort\/|model\/.*\.onnx$)/.test(url.pathname)) {
+    event.respondWith(
+      caches.open(MODEL_CACHE).then(async (cache) => {
+        const cached = await cache.match(request.url);
+        if (cached) return cached;
+        const res = await fetch(request);
+        if (res.ok) event.waitUntil(cache.put(request.url, res.clone()));
+        return res;
+      })
+    );
+    return;
+  }
 
   if (isSameOrigin) {
     // Stale-while-revalidate for local app shell & data

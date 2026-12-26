@@ -1,0 +1,311 @@
+"use strict";
+// 写真から候補を出す（端末内で計算し、写真は送信しない）。
+// モデルの作り方と当たる率は train/README.md。app.js の jumpToSearchItem() を使う。
+
+const PhotoId = (() => {
+  const MODEL_CACHE = "fish-id-model-v1"; // sw.js と同じ名前にする
+  const PAGE = 12;
+
+  let meta = null; // model/labels.json
+  let worker = null;
+  let loading = null;
+  let bitmap = null; // 縮めた写真（canvas）
+  let box = null; // 魚を囲んだ枠 {x, y, w, h}（写真に対する 0〜1）
+  let probs = null;
+  let dropped = new Set();
+  let shown = PAGE;
+  let seq = 0;
+  let ui = null;
+
+  const esc = (s) =>
+    String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function buildUi() {
+    if (ui) return;
+    const panel = document.createElement("section");
+    panel.className = "pid-panel hidden";
+    panel.setAttribute("aria-label", "写真からの候補");
+    panel.innerHTML = `
+      <div class="pid-head"><h2 class="section-heading">写真からの候補</h2>
+        <button type="button" class="btn btn-text pid-close">閉じる</button></div>
+      <div class="pid-stage"><canvas class="pid-canvas"></canvas><div class="pid-box hidden"></div></div>
+      <div class="pid-hint"><span>魚を指で囲むと当たりやすくなります</span>
+        <button type="button" class="btn btn-text pid-reset hidden">囲みを消す</button></div>
+      <p class="pid-status" role="status"></p>
+      <div class="pid-genera"></div>
+      <div class="pid-list"></div>
+      <button type="button" class="btn btn-secondary btn-compact pid-more hidden">次の候補を見る</button>`;
+    document.querySelector(".main-container").prepend(panel);
+    const q = (c) => panel.querySelector(c);
+    ui = {
+      panel, canvas: q(".pid-canvas"), stage: q(".pid-stage"), box: q(".pid-box"), reset: q(".pid-reset"),
+      status: q(".pid-status"), genera: q(".pid-genera"), list: q(".pid-list"), more: q(".pid-more"),
+    };
+    q(".pid-close").addEventListener("click", () => panel.classList.add("hidden"));
+    ui.reset.addEventListener("click", () => {
+      box = null;
+      drawBox();
+      classify();
+    });
+    ui.more.addEventListener("click", () => {
+      shown += PAGE;
+      renderResults();
+    });
+    panel.addEventListener("click", onResultClick);
+    bindBoxDrag();
+  }
+
+  function onResultClick(e) {
+    const drop = e.target.closest("[data-drop]");
+    if (drop) {
+      dropped.add(Number(drop.dataset.drop));
+      renderResults();
+      return;
+    }
+    const sp = e.target.closest("[data-sp]");
+    const genus = e.target.closest("[data-genus]");
+    if (sp) {
+      const [sci, , slug] = meta.species[Number(sp.dataset.sp)];
+      jumpToSearchItem({ slug, genus: sci.split(" ")[0], sci });
+    } else if (genus) {
+      jumpToSearchItem({ slug: genus.dataset.slug, genus: genus.dataset.genus });
+      document.getElementById("tile-grid")?.scrollIntoView({ behavior: "smooth" });
+    }
+  }
+
+  function bindBoxDrag() {
+    let start = null;
+    const at = (e) => {
+      const r = ui.canvas.getBoundingClientRect();
+      const clamp = (v) => Math.min(1, Math.max(0, v));
+      return { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
+    };
+    ui.canvas.addEventListener("pointerdown", (e) => {
+      start = at(e);
+      ui.canvas.setPointerCapture(e.pointerId);
+    });
+    ui.canvas.addEventListener("pointermove", (e) => {
+      if (!start) return;
+      const p = at(e);
+      box = { x: Math.min(start.x, p.x), y: Math.min(start.y, p.y), w: Math.abs(p.x - start.x), h: Math.abs(p.y - start.y) };
+      drawBox();
+    });
+    const end = () => {
+      if (!start) return;
+      start = null;
+      if (!box) return;
+      // 触れただけ・小さすぎる枠は囲みとみなさない
+      if (box.w * bitmap.width < 40 || box.h * bitmap.height < 40) {
+        box = null;
+        drawBox();
+        return;
+      }
+      classify();
+    };
+    ui.canvas.addEventListener("pointerup", end);
+    ui.canvas.addEventListener("pointercancel", end);
+  }
+
+  function drawBox() {
+    ui.box.classList.toggle("hidden", !box);
+    ui.reset.classList.toggle("hidden", !box);
+    if (!box) return;
+    const c = ui.canvas;
+    ui.box.style.left = `${c.offsetLeft + box.x * c.offsetWidth}px`;
+    ui.box.style.top = `${c.offsetTop + box.y * c.offsetHeight}px`;
+    ui.box.style.width = `${box.w * c.offsetWidth}px`;
+    ui.box.style.height = `${box.h * c.offsetHeight}px`;
+  }
+
+  async function loadMeta() {
+    if (!meta) {
+      const res = await fetch("./model/labels.json");
+      if (!res.ok) throw new Error(`labels ${res.status}`);
+      meta = await res.json();
+    }
+    return meta;
+  }
+
+  async function modelIsStored() {
+    try {
+      const m = await loadMeta();
+      const cache = await caches.open(MODEL_CACHE);
+      return Boolean(await cache.match(new URL(`./model/${m.model}`, location.href).href));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function startWorker() {
+    if (loading) return loading;
+    loading = (async () => {
+      const m = await loadMeta();
+      worker = new Worker("./photo-id-worker.js", { type: "module" });
+      await new Promise((resolve, reject) => {
+        worker.onerror = (e) => reject(new Error(e.message || "worker"));
+        worker.onmessage = ({ data }) => {
+          if (data.type === "progress") setStatus(`判定データを読み込み中… ${Math.round(data.ratio * 100)}%`);
+          else if (data.type === "ready") resolve();
+          else if (data.type === "error") reject(new Error(data.message));
+        };
+        worker.postMessage({ type: "load", url: new URL(`./model/${m.model}`, location.href).href, bytes: m.bytes });
+      });
+      worker.onmessage = onWorkerMessage;
+    })();
+    loading.catch(() => {
+      if (worker) worker.terminate();
+      worker = null;
+      loading = null;
+    });
+    return loading;
+  }
+
+  function onWorkerMessage({ data }) {
+    if (data.seq !== seq) return; // 囲み直した後に届いた古い結果
+    if (data.type === "error") {
+      setStatus(`判定できませんでした（${data.message}）`);
+      return;
+    }
+    probs = data.probs;
+    shown = PAGE;
+    renderResults();
+  }
+
+  const setStatus = (t) => {
+    ui.status.textContent = t;
+  };
+
+  // sx,sy,sw,sh を size×size に。大きく縮めるときは半分ずつ縮めて、学習時（PIL）の縮小に近づける
+  function crop(sx, sy, sw, sh, size) {
+    let src = bitmap;
+    while (Math.min(sw, sh) > size * 2) {
+      const c = document.createElement("canvas");
+      c.width = Math.round(sw / 2);
+      c.height = Math.round(sh / 2);
+      c.getContext("2d").drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      src = c;
+      sx = sy = 0;
+      sw = c.width;
+      sh = c.height;
+    }
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    g.drawImage(src, sx, sy, sw, sh, 0, 0, size, size);
+    const d = g.getImageData(0, 0, size, size).data;
+    const out = new Float32Array(3 * size * size);
+    for (let i = 0, n = size * size; i < n; i++)
+      for (let k = 0; k < 3; k++) out[k * n + i] = (d[i * 4 + k] / 255 - meta.mean[k]) / meta.std[k];
+    return out;
+  }
+
+  // 中央の正方形と、全体を正方形に縮めたものの2枚（train/evaluate_views.py で比べて決めた）
+  function makeViews() {
+    const W = bitmap.width, H = bitmap.height;
+    const b = box || { x: 0, y: 0, w: 1, h: 1 };
+    const x = b.x * W, y = b.y * H, w = b.w * W, h = b.h * H;
+    const s = Math.min(w, h);
+    const views = [crop(x + (w - s) / 2, y + (h - s) / 2, s, s, meta.size)];
+    if (Math.max(w, h) / s > 1.05) views.push(crop(x, y, w, h, meta.size));
+    return views;
+  }
+
+  async function classify() {
+    if (!bitmap) return;
+    const mine = ++seq;
+    probs = null;
+    dropped = new Set();
+    ui.genera.innerHTML = ui.list.innerHTML = "";
+    ui.more.classList.add("hidden");
+    try {
+      setStatus("判定データを読み込み中…");
+      await startWorker();
+      if (mine !== seq) return;
+      setStatus("判定中…");
+      const views = makeViews();
+      worker.postMessage({ type: "run", seq: mine, size: meta.size, views }, views.map((v) => v.buffer));
+    } catch (e) {
+      if (mine !== seq) return;
+      setStatus(navigator.onLine === false
+        ? "判定データがまだ保存されていません。電波のある所で一度「写真から候補」を押してください。"
+        : `判定データを読み込めませんでした（${e.message}）。もう一度ボタンを押してください。`);
+    }
+  }
+
+  const pct = (p) => (p >= 0.995 ? "99%" : p >= 0.01 ? `${Math.round(p * 100)}%` : "1%未満");
+
+  function renderResults() {
+    const order = Array.from(probs.keys()).filter((i) => !dropped.has(i)).sort((a, b) => probs[b] - probs[a]);
+    const genera = new Map();
+    for (const i of order) {
+      const [sci, , slug, genusJa] = meta.species[i];
+      const g = sci.split(" ")[0];
+      const cur = genera.get(g) || { g, slug, genusJa, p: 0 };
+      cur.p += probs[i];
+      genera.set(g, cur);
+    }
+    const top = [...genera.values()].sort((a, b) => b.p - a.p).slice(0, 6).filter((g, i) => i < 3 || g.p >= 0.02);
+    const best = top[0].p;
+    setStatus(best >= 0.8 ? "属はかなり絞れています。種は写真を見比べて確かめてください。"
+      : best >= 0.4 ? "いくつかの属に割れています。違うものは ✕ で消してください。"
+      : "自信の低い判定です。魚を囲み直すか、横から大きく写した写真で試してください。");
+    ui.genera.innerHTML = top.map((g) =>
+      `<button type="button" class="pid-chip" data-genus="${esc(g.g)}" data-slug="${esc(g.slug)}">${esc(g.genusJa || g.g)} <b>${pct(g.p)}</b></button>`).join("");
+    ui.list.innerHTML = order.slice(0, shown).map((i) => {
+      const [sci, ja, slug, , region, photo] = meta.species[i];
+      const fam = meta.families[slug] || slug;
+      return `<div class="pid-item"><button type="button" class="pid-open" data-sp="${i}">
+        <img loading="lazy" alt="" src="${esc(photo)}" />
+        <span class="pid-name">${esc(ja || sci)}</span><span class="pid-sub">${esc(ja ? sci : "")} ${esc(fam)}${region ? "" : "・日本未記録"}</span>
+        <span class="pid-bar"><i style="width:${Math.max(2, probs[i] * 100)}%"></i></span><span class="pid-pct">${pct(probs[i])}</span></button>
+        <button type="button" class="pid-drop" data-drop="${i}" aria-label="${esc(ja || sci)}を候補から消す">✕</button></div>`;
+    }).join("");
+    ui.more.classList.toggle("hidden", order.length <= shown || shown >= 60);
+  }
+
+  async function setPhoto(file) {
+    buildUi();
+    seq++;
+    box = null;
+    probs = null;
+    const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const s = Math.min(1, 1600 / Math.max(img.width, img.height));
+    bitmap = document.createElement("canvas");
+    bitmap.width = Math.round(img.width * s);
+    bitmap.height = Math.round(img.height * s);
+    bitmap.getContext("2d").drawImage(img, 0, 0, bitmap.width, bitmap.height);
+    img.close();
+    ui.canvas.width = bitmap.width;
+    ui.canvas.height = bitmap.height;
+    ui.canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    drawBox();
+    // 判定データを保存済みなら、ボタンを押さなくても判定する（初回は通信量が大きいのでボタンで）
+    if (await modelIsStored()) start();
+  }
+
+  function start() {
+    buildUi();
+    if (!bitmap) return false;
+    ui.panel.classList.remove("hidden");
+    drawBox();
+    if (probs) return true;
+    classify();
+    return true;
+  }
+
+  function clear() {
+    seq++;
+    bitmap = box = probs = null;
+    if (ui) ui.panel.classList.add("hidden");
+  }
+
+  async function sizeText() {
+    if (await modelIsStored()) return "";
+    const m = await loadMeta();
+    return `初回だけ約${Math.round((m.bytes + m.runtime_bytes) / 1e6)}MB読み込みます`;
+  }
+
+  window.addEventListener("resize", () => ui && drawBox());
+  return { setPhoto, start, clear, sizeText };
+})();

@@ -1,0 +1,22 @@
+/* 写真からの候補（photo-id.js） */
+.pid-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; box-shadow: var(--shadow); }
+.pid-head, .pid-hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pid-hint { font-size: 0.8rem; color: var(--muted); min-height: 32px; }
+.pid-stage { position: relative; display: flex; justify-content: center; background: #0f172a; border-radius: 8px; overflow: hidden; }
+.pid-canvas { display: block; max-width: 100%; max-height: 28vh; touch-action: none; cursor: crosshair; }
+.pid-box { position: absolute; border: 3px solid #facc15; border-radius: 4px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.5); pointer-events: none; }
+.pid-reset { white-space: nowrap; flex: 0 0 auto; }
+.pid-status { margin: 4px 0 8px; font-size: 0.88rem; }
+.pid-genera { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.pid-chip { min-height: 40px; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--teal-light); color: var(--navy-dark); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.pid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.pid-item { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface-alt); }
+.pid-open { display: block; width: 100%; padding: 0 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pid-open img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--border); }
+.pid-name, .pid-sub, .pid-pct { display: block; padding: 0 8px; }
+.pid-name { font-weight: 700; font-size: 0.92rem; margin-top: 6px; }
+.pid-sub { font-size: 0.72rem; color: var(--muted); }
+.pid-pct { font-size: 0.8rem; font-weight: 600; }
+.pid-bar { display: block; height: 5px; margin: 6px 8px 3px; border-radius: 3px; background: var(--border); }
+.pid-bar i { display: block; height: 100%; border-radius: 3px; background: var(--teal); }
+.pid-drop { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; border-radius: 0 0 0 10px; background: rgba(15, 23, 42, 0.6); color: #fff; font-size: 1.1rem; cursor: pointer; }

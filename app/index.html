@@ -8,6 +8,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b4f6c'/%3E%3Cpath d='M12 32c8-10 21-14 33-9 5 2 8 5 10 9-2 4-5 7-10 9-12 5-25 1-33-9z' fill='%2338bdf8'/%3E%3Ccircle cx='43' cy='29' r='2.5' fill='%230f172a'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./photo-id.css" />
 </head>
 <body>
   <header class="app-header">
@@ -48,8 +49,8 @@
           </label>
           <input id="file-input" type="file" accept="image/*" class="sr-only" />
 
-          <button id="ai-candidate-btn" type="button" class="btn btn-ai btn-compact" title="今後の段階で端末内推論モデルを追加予定">
-            ✨ 写真から候補 <span class="badge-soon">準備中</span>
+          <button id="ai-candidate-btn" type="button" class="btn btn-ai btn-compact" title="写真は送信せず、この端末の中で判定します">
+            ✨ 写真から候補
           </button>
 
           <button id="clear-photo-btn" type="button" class="btn btn-ghost btn-compact hidden">
@@ -217,6 +218,7 @@
     </div>
   </div>
 
+  <script src="./photo-id.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

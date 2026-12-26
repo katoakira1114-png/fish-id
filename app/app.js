@@ -79,14 +79,10 @@ function bindEvents() {
   els["clear-photo-btn"].addEventListener("click", clearTargetPhoto);
 
   els["ai-candidate-btn"].addEventListener("click", () => {
-    const notice = els["ai-notice"];
-    if (!notice.classList.contains("hidden")) {
-      notice.classList.add("hidden");
-      return;
-    }
-    notice.textContent =
-      "写真からの自動候補表示は準備中です（今後、端末内ONNX推論モデルを搭載予定）。現在は上の写真を見ながら下のタイル✕消去と形質フィルタで絞り込めます。";
-    notice.classList.remove("hidden");
+    els["ai-notice"].classList.add("hidden");
+    if (PhotoId.start()) return;
+    els["ai-notice"].textContent = "先に「カメラで撮影」か「写真を選ぶ」で魚の写真を入れてください。";
+    els["ai-notice"].classList.remove("hidden");
   });
 
   const onTraitChange = () => {
@@ -321,9 +317,23 @@ function handlePhotoFileChange(event) {
   els["photo-preview-box"].classList.remove("empty");
   els["photo-preview-box"].classList.add("has-photo");
   els["clear-photo-btn"].classList.remove("hidden");
+  els["ai-notice"].classList.add("hidden");
+  PhotoId.setPhoto(file)
+    .then(() => PhotoId.sizeText())
+    .then((text) => {
+      if (!text) return;
+      els["ai-notice"].textContent = `「写真から候補」を押すと、この写真に似た種を出します（${text}）。`;
+      els["ai-notice"].classList.remove("hidden");
+    })
+    .catch(() => {
+      els["ai-notice"].textContent = "この写真は判定に使えませんでした。別の写真を選んでください。";
+      els["ai-notice"].classList.remove("hidden");
+    });
 }
 
 function clearTargetPhoto() {
+  PhotoId.clear();
+  els["ai-notice"].classList.add("hidden");
   if (state.targetPhotoObjectUrl) {
     URL.revokeObjectURL(state.targetPhotoObjectUrl);
     state.targetPhotoObjectUrl = null;
