@@ -8,6 +8,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b4f6c'/%3E%3Cpath d='M12 32c8-10 21-14 33-9 5 2 8 5 10 9-2 4-5 7-10 9-12 5-25 1-33-9z' fill='%2338bdf8'/%3E%3Ccircle cx='43' cy='29' r='2.5' fill='%230f172a'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./photo-id.css" />
 </head>
 <body>
   <header class="app-header">
@@ -19,6 +20,7 @@
         </div>
         <div class="header-meta">
           <label class="sr-only" for="family-select">科を選択</label>
+          <button id="families-btn" type="button" class="btn btn-secondary btn-compact hidden">← 科一覧</button>
           <select id="family-select" class="family-select" aria-label="科を選択"></select>
           <div class="name-search">
             <input id="name-search-input" class="name-search-input" type="search" placeholder="名前で探す（科・属・種）" autocomplete="off" aria-label="科・属・種の名前で検索" />
@@ -48,8 +50,8 @@
           </label>
           <input id="file-input" type="file" accept="image/*" class="sr-only" />
 
-          <button id="ai-candidate-btn" type="button" class="btn btn-ai btn-compact" title="今後の段階で端末内推論モデルを追加予定">
-            ✨ 写真から候補 <span class="badge-soon">準備中</span>
+          <button id="ai-candidate-btn" type="button" class="btn btn-ai btn-compact" title="写真は送信せず、この端末の中で判定します">
+            ✨ 写真から候補
           </button>
 
           <button id="clear-photo-btn" type="button" class="btn btn-ghost btn-compact hidden">
@@ -63,13 +65,15 @@
 
   <main class="main-container">
     <!-- 画面3: 形質入力フィルタ（背鰭棘数・背鰭軟条数・臀鰭軟条数） -->
-    <section class="trait-panel" aria-label="形質による絞り込み">
+    <section id="trait-panel" class="trait-panel collapsed hidden" aria-label="形質による絞り込み">
       <div class="trait-panel-head">
-        <div>
-          <h2 class="section-heading">形質で絞る（範囲比較・空欄は不明として残す）</h2>
-        </div>
+        <button id="trait-toggle-btn" type="button" class="trait-toggle" aria-expanded="false">
+          <span class="section-heading">見た目で並べ替える</span><span class="trait-toggle-mark" aria-hidden="true">▾</span><span id="trait-toggle-count" class="trait-toggle-count"></span>
+        </button>
         <button id="clear-traits-btn" type="button" class="btn btn-text">形質クリア</button>
       </div>
+
+      <div id="cat-filters" class="cat-filters"></div>
 
       <div class="trait-inputs-grid">
         <div class="trait-field">
@@ -102,17 +106,17 @@
 
       <div id="trait-status-bar" class="trait-status-bar">
         <div id="trait-counts-pills" class="trait-counts-pills">
-          <span class="pill pill-neutral">数値を入力すると「一致 / 不明（残す） / 不一致」を判定します</span>
+          <span class="pill pill-neutral">見た目を選ぶか条数を入れると、合う度合いの高い順に並びます</span>
         </div>
         <label class="checkbox-inline">
-          <input id="hide-mismatch-toggle" type="checkbox" checked />
-          <span>不一致を隠す</span>
+          <input id="hide-mismatch-toggle" type="checkbox" />
+          <span>合わない種を隠す</span>
         </label>
       </div>
     </section>
 
     <!-- 画面2: ステータスバー・ナビゲーション・二段タイル -->
-    <section class="control-bar" aria-label="候補操作バー">
+    <section id="control-bar" class="control-bar hidden" aria-label="候補操作バー">
       <div class="remaining-wrap">
         <strong id="remaining-count" class="remaining-count">残り -- 種</strong>
         <span id="dismissed-count" class="dismissed-info"></span>
@@ -184,7 +188,7 @@
         </div>
 
         <div class="detail-section">
-          <h3>水中で見分ける要点</h3>
+          <h3>見分ける要点</h3>
           <ul id="detail-field-marks" class="detail-marks-list"></ul>
           <p id="detail-marks-source" class="source-note"></p>
         </div>
@@ -198,6 +202,12 @@
         <div class="detail-section" id="detail-evidence-section" hidden>
           <h3>論文の同定根拠</h3>
           <ul id="detail-evidence-list" class="evidence-list"></ul>
+        </div>
+
+        <div class="detail-section" id="detail-compare-section" hidden>
+          <h3>同じ属の種と比べる</h3>
+          <p class="source-note">色つきの数字は、この種と違うところ。タップでその種へ。</p>
+          <div id="detail-compare" class="compare-strip"></div>
         </div>
 
         <div class="detail-section">
@@ -217,6 +227,7 @@
     </div>
   </div>
 
+  <script src="./photo-id.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
