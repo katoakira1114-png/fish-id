@@ -1,4 +1,4 @@
-const APP_CACHE = "fish-id-shell-v12";
+const APP_CACHE = "fish-id-shell-v13";
 const PHOTO_CACHE = "fish-id-photos-v1";
 
 const CORE_ASSETS = [

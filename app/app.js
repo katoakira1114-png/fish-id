@@ -342,8 +342,10 @@ async function loadFamilyDataset(slug) {
   state.currentSlug = slug;
   state.viewMode = "genera";
   state.selectedGenus = null;
-  state.dismissedGenera.clear();
-  state.dismissedSpecies.clear();
+  // 前にこの科で消した候補を端末から戻す（再読み込みや科の切り替えで消えないように）
+  const saved = loadDismissed(slug);
+  state.dismissedGenera = new Set(saved.g);
+  state.dismissedSpecies = new Set(saved.s);
   state.undoStack = [];
   closeDetailModal();
 
@@ -481,6 +483,24 @@ function isSpeciesRemaining(sp) {
   return true;
 }
 
+function loadDismissed(slug) {
+  try {
+    const d = JSON.parse(localStorage.getItem(`fishid:dismissed:${slug}`) || "{}");
+    return { g: Array.isArray(d.g) ? d.g : [], s: Array.isArray(d.s) ? d.s : [] };
+  } catch (_) {
+    return { g: [], s: [] };
+  }
+}
+
+function saveDismissed() {
+  if (!state.currentSlug) return;
+  const key = `fishid:dismissed:${state.currentSlug}`;
+  try {
+    if (state.dismissedGenera.size + state.dismissedSpecies.size === 0) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify({ g: [...state.dismissedGenera], s: [...state.dismissedSpecies] }));
+  } catch (_) { /* 保存できない端末では何もしない */ }
+}
+
 function dismissGenus(genus) {
   if (state.dismissedGenera.has(genus)) return;
   state.dismissedGenera.add(genus);
@@ -532,6 +552,7 @@ function render() {
   if (state.viewMode === "families") { renderFamilies(); return; }
   if (!state.dataset) return;
 
+  saveDismissed();
   const allSpecies = state.dataset.species;
   const activeTraits = isTraitsActive();
 
@@ -561,7 +582,7 @@ function render() {
   els["remaining-count"].textContent = `残り ${remainingSpecies.length} / ${allSpecies.length} 種（${remainingGenera.size} / ${state.dataset.genera_count} 属）`;
   const manualDismissedTotal = allSpecies.length - manualAliveCount;
   els["dismissed-count"].textContent =
-    manualDismissedTotal > 0 ? `手動✕除外: ${manualDismissedTotal}種` : "";
+    manualDismissedTotal > 0 ? `✕で消した: ${manualDismissedTotal}種（「全リセット」で戻る）` : "";
 
   els["undo-btn"].disabled = state.undoStack.length === 0;
   els["undo-btn"].textContent =
