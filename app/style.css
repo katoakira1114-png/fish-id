@@ -1095,3 +1095,11 @@ body {
   .brand-title-wrap { display: none; }
   .photo-dock { padding: 6px; margin-top: 6px; }
 }
+/* 見た目で絞る */
+.trait-panel.collapsed .cat-filters { display: none; }
+.cat-filters { display: grid; gap: 6px; margin: 4px 0 10px; }
+.cat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cat-label { flex: 0 0 100%; font-size: 0.8rem; color: var(--text-muted, #64748b); }
+.cat-chip { min-height: 40px; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.cat-chip.active { background: #0b4f6c; color: #fff; border-color: #0b4f6c; font-weight: 600; }
+.trait-toggle-count { font-size: 0.8rem; color: #0b4f6c; font-weight: 600; margin-left: 6px; }

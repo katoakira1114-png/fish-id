@@ -67,10 +67,12 @@
     <section id="trait-panel" class="trait-panel collapsed hidden" aria-label="形質による絞り込み">
       <div class="trait-panel-head">
         <button id="trait-toggle-btn" type="button" class="trait-toggle" aria-expanded="false">
-          <span class="section-heading">鰭の条数で絞る</span><span class="trait-toggle-mark" aria-hidden="true">▾</span>
+          <span class="section-heading">見た目で絞る</span><span class="trait-toggle-mark" aria-hidden="true">▾</span><span id="trait-toggle-count" class="trait-toggle-count"></span>
         </button>
         <button id="clear-traits-btn" type="button" class="btn btn-text">形質クリア</button>
       </div>
+
+      <div id="cat-filters" class="cat-filters"></div>
 
       <div class="trait-inputs-grid">
         <div class="trait-field">

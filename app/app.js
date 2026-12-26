@@ -15,6 +15,7 @@ const state = {
     dorsalSoft: null,
     analSoft: null,
   },
+  catInputs: {}, // 体形・尾鰭・模様（key -> 選んだ選択肢の番号）
   hideMismatch: true,
   activeModalSci: null,
   targetPhotoObjectUrl: null,
@@ -48,7 +49,7 @@ function cacheElements() {
     "detail-similar-list", "detail-similar-source",
     "detail-traits-grid", "detail-dismiss-btn",
     "detail-evidence-section", "detail-evidence-list",
-    "families-btn", "trait-panel", "trait-toggle-btn", "control-bar",
+    "families-btn", "cat-filters", "trait-toggle-count", "trait-panel", "trait-toggle-btn", "control-bar",
   ];
   for (const id of ids) {
     els[id] = document.getElementById(id);
@@ -116,6 +117,15 @@ function bindEvents() {
       target.value = String(next);
       onTraitChange();
     });
+  });
+
+  els["cat-filters"].addEventListener("click", (e) => {
+    const btn = e.target.closest(".cat-chip");
+    if (!btn) return;
+    const i = Number(btn.dataset.i);
+    if (state.catInputs[btn.dataset.key] === i) delete state.catInputs[btn.dataset.key];
+    else state.catInputs[btn.dataset.key] = i;
+    render();
   });
 
   els["hide-mismatch-toggle"].addEventListener("change", (e) => {
@@ -404,6 +414,29 @@ function parseIntOrNull(val) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+// 見た目で選ぶ絞り込み。値は FishBase の語（小文字）で判定し、空欄は「不明」として残す
+const CAT_FILTERS = [
+  { key: "body_shape", label: "体形", opts: [["細長い", (v) => v === "elongated"], ["ウナギ形", (v) => v === "eel-like"], ["ふつう", (v) => v.startsWith("fusiform")], ["体高が高い", (v) => v.startsWith("short")]] },
+  { key: "caudal_fin", label: "尾鰭", opts: [["二叉", (v) => v.includes("forked") || v.includes("lunate")], ["まっすぐ", (v) => v.includes("truncate")], ["円い", (v) => v.includes("rounded")], ["尖る", (v) => v.includes("pointed") || v.includes("lanceolate")]] },
+  { key: "spots", label: "斑点", opts: [["あり", (v) => v.includes("spot") && !v.startsWith("no")], ["なし", (v) => v.startsWith("no")]] },
+  { key: "bars", label: "横縞（背から腹）", opts: [["あり", (v) => v === "present"], ["なし", (v) => v === "absent"]] },
+  { key: "stripes", label: "縦縞（頭から尾）", opts: [["あり", (v) => v === "present"], ["なし", (v) => v === "absent"]] },
+];
+
+function compareCat(f, sp) {
+  const i = state.catInputs[f.key];
+  if (i === undefined) return "none";
+  const v = String(sp.traits[f.key] || "").toLowerCase();
+  if (!v || v.startsWith("other")) return "unknown";
+  return f.opts[i][1](v) ? "match" : "mismatch";
+}
+
+function renderCatFilters() {
+  els["cat-filters"].innerHTML = CAT_FILTERS.map((f) => `
+    <div class="cat-row"><span class="cat-label">${f.label}</span>${f.opts.map((o, i) =>
+      `<button type="button" class="cat-chip${state.catInputs[f.key] === i ? " active" : ""}" data-key="${f.key}" data-i="${i}" aria-pressed="${state.catInputs[f.key] === i}">${o[0]}</button>`).join("")}</div>`).join("");
+}
+
 function compareTrait(rangeObj, inputVal) {
   if (inputVal === null) return "none";
   if (!rangeObj || rangeObj.min === null || rangeObj.max === null) return "unknown";
@@ -412,8 +445,7 @@ function compareTrait(rangeObj, inputVal) {
 
 function evaluateSpecies(sp) {
   const { dorsalSpines, dorsalSoft, analSoft } = state.traitInputs;
-  const active = dorsalSpines !== null || dorsalSoft !== null || analSoft !== null;
-  if (!active) {
+  if (!isTraitsActive()) {
     return { status: "all", details: { dorsalSpines: "none", dorsalSoft: "none", analSoft: "none" } };
   }
   const details = {
@@ -421,7 +453,7 @@ function evaluateSpecies(sp) {
     dorsalSoft: compareTrait(sp.traits.dorsal_soft_rays, dorsalSoft),
     analSoft: compareTrait(sp.traits.anal_soft_rays, analSoft),
   };
-  const activeResults = Object.values(details).filter((r) => r !== "none");
+  const activeResults = Object.values(details).concat(CAT_FILTERS.map((f) => compareCat(f, sp))).filter((r) => r !== "none");
   if (activeResults.includes("mismatch")) {
     return { status: "mismatch", details };
   }
@@ -433,7 +465,7 @@ function evaluateSpecies(sp) {
 
 function isTraitsActive() {
   const { dorsalSpines, dorsalSoft, analSoft } = state.traitInputs;
-  return dorsalSpines !== null || dorsalSoft !== null || analSoft !== null;
+  return dorsalSpines !== null || dorsalSoft !== null || analSoft !== null || Object.keys(state.catInputs).length > 0;
 }
 
 function isSpeciesManuallyDismissed(sp) {
@@ -483,6 +515,7 @@ function clearTraits() {
   els["input-dorsal-soft"].value = "";
   els["input-anal-soft"].value = "";
   state.traitInputs = { dorsalSpines: null, dorsalSoft: null, analSoft: null };
+  state.catInputs = {};
   render();
 }
 
@@ -543,8 +576,11 @@ function render() {
     `;
   } else {
     els["trait-counts-pills"].innerHTML =
-      `<span class="pill pill-neutral">背鰭棘数・背鰭軟条数・臀鰭軟条数を入力すると範囲比較で絞り込めます</span>`;
+      `<span class="pill pill-neutral">見た目を選ぶか条数を入れると絞り込めます。データのない種は「不明」として残ります</span>`;
   }
+  renderCatFilters();
+  const nActive = Object.keys(state.catInputs).length + Object.values(state.traitInputs).filter((v) => v !== null).length;
+  els["trait-toggle-count"].textContent = nActive > 0 ? `${nActive}件で絞り込み中` : "";
 
   // Tabs state
   els["tab-genera"].classList.toggle("active", state.viewMode !== "all_species");
