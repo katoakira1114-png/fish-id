@@ -186,6 +186,15 @@ function registerServiceWorker() {
     .register("./sw.js")
     .then(() => {
       els["offline-status"].textContent = "オフライン同期中";
+      // 釣りでよく出る科のデータを先に保存し、開いたことのない科も圏外で使えるようにする
+      navigator.serviceWorker.ready.then((reg) => {
+        if (!reg.active) return;
+        if (navigator.connection && navigator.connection.saveData) return;
+        reg.active.postMessage({
+          type: "PRECACHE_DATA",
+          urls: FEATURED.map((slug) => `./data/${slug}.json`),
+        });
+      });
     })
     .catch(() => {
       els["offline-status"].textContent = "キャッシュ未対応";
@@ -193,7 +202,12 @@ function registerServiceWorker() {
 
   navigator.serviceWorker.addEventListener("message", (event) => {
     const msg = event.data || {};
-    if (msg.type === "PRECACHE_DONE") {
+    if (msg.type === "DATA_DONE") {
+      els["offline-status"].textContent = `主な${msg.cached}科を保存済`;
+      els["offline-status"].title = "釣りでよく出る科は圏外でも開けます（写真は一度開いた科のみ）";
+      els["offline-status"].classList.add("ready");
+    }
+    if (msg.type === "PRECACHE_DONE" && !els["offline-status"].textContent.startsWith("主な")) {
       els["offline-status"].textContent = "オフライン対応済";
       els["offline-status"].classList.add("ready");
     }
