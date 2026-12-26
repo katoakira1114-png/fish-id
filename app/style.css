@@ -1089,8 +1089,9 @@ body {
 .header-meta .family-select { flex: 1 1 60%; min-width: 0; width: auto; }
 .header-meta .name-search { flex: 1 1 55%; min-width: 0; }
 #families-btn { flex: 0 0 auto; }
-.photo-actions { flex-wrap: nowrap; overflow-x: auto; }
+.photo-actions { flex-wrap: wrap; gap: 6px; min-width: 0; }
 .photo-actions .btn-compact { white-space: nowrap; flex: 0 0 auto; }
+@media (max-width: 640px) { .photo-actions .badge-soon { display: none; } }
 @media (max-width: 640px) {
   .brand-title-wrap { display: none; }
   .photo-dock { padding: 6px; margin-top: 6px; }
